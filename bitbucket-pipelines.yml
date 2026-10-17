@@ -1,0 +1,42 @@
+image: node:22
+
+definitions:
+  caches:
+    npm: $HOME/.npm
+
+  steps:
+    - step: &install
+        name: Install dependencies
+        caches:
+          - npm
+          - node
+        script:
+          - npm ci --no-audit --no-fund
+        artifacts:
+          - node_modules/**
+
+    - step: &verify
+        name: Verify (typecheck + lint + test)
+        caches:
+          - npm
+          - node
+        script:
+          - npm run typecheck
+          - npm run lint
+          - npm test -- --runInBand --ci --reporters=default
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *install
+      - step: *verify
+
+  branches:
+    main:
+      - step: *install
+      - step: *verify
+
+  tags:
+    'v*':
+      - step: *install
+      - step: *verify

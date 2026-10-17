@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>GhoreShebaMobile</string>
+	<string>Ghore Seba</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,14 +28,51 @@
 	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-	  <!-- Do not change NSAllowsArbitraryLoads to true, or you will risk app rejection! -->
+	  <!--
+	    Production must enforce ATS. Cleartext is only granted to explicit
+	    local development hosts (127.0.0.1) so the Laravel dev server keeps
+	    working without weakening ATS globally.
+	  -->
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>127.0.0.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+			<key>localhost</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+			<key>192.168.0.108</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<!--
+	  Camera + photo-library usage strings for the provider-registration
+	  selfie flow. iOS refuses to launch the camera / gallery picker
+	  (and crashes the app) if these keys are missing.
+	-->
+	<key>NSCameraUsageDescription</key>
+	<string>Ghore Seba needs camera access so you can capture a live selfie for identity verification during service-provider registration.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ghore Seba needs access to your photo library so you can pick an existing selfie or document for identity verification.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
@@ -55,5 +92,12 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<!--
+	  Lock the app to the light appearance regardless of the device's
+	  system-wide Dark Mode setting. Matches the Android side (values/styles.xml)
+	  which uses Theme.AppCompat.Light.NoActionBar with forceDarkAllowed=false.
+	-->
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 </dict>
 </plist>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Production builds enforce HTTPS. Cleartext is only allowed for local
+        Laravel development targets that developers reach via the Android
+        emulator loopback (10.0.2.2) or a direct localhost bridge.
+    -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <!-- Developer laptop LAN IP for the Laravel dev server. -->
+        <domain includeSubdomains="true">192.168.0.108</domain>
+    </domain-config>
+</network-security-config>

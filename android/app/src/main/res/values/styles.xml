@@ -1,9 +1,94 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+    <!--
+      Brand colors shared with the JS theme (`src/shared/theme/tokens.ts`).
+      Keeping them in one place makes it obvious when the native pieces
+      (date picker, time picker, spinners, edit-text underline) drift
+      from the RN palette. If the JS palette ever changes, update these
+      two values as well so native dialogs stay on-brand.
+    -->
+    <color name="brand_primary">#EB1C66</color>
+    <color name="brand_primary_strong">#A5033C</color>
+    <color name="brand_text">#50001A</color>
+
+    <!--
+      Base application theme.
+
+      Uses the light-only AppCompat parent (not DayNight) so the app never
+      follows the device's dark mode setting. `forceDarkAllowed=false` is a
+      belt-and-braces guard against Android auto-darkening any views.
+    -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+
+        <!--
+          Android 12+ (Material You) repaints selection handles with its own
+          dynamic accent palette, so `colorControlActivated` alone can still
+          leave a blue/pink teardrop. Point every handle variant at a
+          transparent drawable so no teardrop is drawn at all — only the
+          blinking caret remains. The caret itself keeps the app text color
+          via `colorControlActivated`.
+        -->
+        <item name="android:textSelectHandle">@drawable/transparent_text_handle</item>
+        <item name="android:textSelectHandleLeft">@drawable/transparent_text_handle</item>
+        <item name="android:textSelectHandleRight">@drawable/transparent_text_handle</item>
+
+        <!--
+          Native text-selection handles (the teardrop on focused EditTexts),
+          text highlight, checkboxes, radios, switches and spinners all pick
+          up `colorControlActivated` (falls back to `colorAccent`). Set to
+          the app's ink color (`brand_text` = deep wine-brown #50001A) so
+          the caret / highlight matches the app's text.
+        -->
+        <item name="colorControlActivated">@color/brand_text</item>
+        <item name="colorAccent">@color/brand_text</item>
+
+        <!--
+          Steer the native date / time pickers that `@react-native-community/datetimepicker`
+          launches (Material CalendarView on API 21+). Without this the OEM's
+          default accent (teal on stock Material, green on some Samsung / Xiaomi
+          builds) leaks through and clashes with the app's pink brand.
+        -->
+        <item name="android:datePickerDialogTheme">@style/AppDatePickerDialog</item>
+        <item name="android:timePickerDialogTheme">@style/AppTimePickerDialog</item>
+        <item name="android:datePickerStyle">@style/AppDatePicker</item>
+    </style>
+
+    <!--
+      Date-picker dialog theme. `colorAccent` is what Material uses for the
+      selected-day pill, the current-year highlight, and the CANCEL / OK
+      button text. `android:windowBackground` keeps the dialog surface white
+      to match the RN card / sheet surfaces.
+    -->
+    <style name="AppDatePickerDialog" parent="ThemeOverlay.AppCompat.Dialog">
+        <item name="colorAccent">@color/brand_primary</item>
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorControlActivated">@color/brand_primary</item>
+        <item name="android:textColorPrimary">@color/brand_text</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!--
+      Matching theme for the time picker (used by `DateTimeField` in `time`
+      mode). Kept in sync with `AppDatePickerDialog` so the two dialogs
+      look like siblings.
+    -->
+    <style name="AppTimePickerDialog" parent="ThemeOverlay.AppCompat.Dialog">
+        <item name="colorAccent">@color/brand_primary</item>
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorControlActivated">@color/brand_primary</item>
+        <item name="android:textColorPrimary">@color/brand_text</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!--
+      Applied to any inline (non-dialog) DatePicker widget. `headerBackground`
+      is the big top bar showing "2001 / Mon, Jul 30" in the screenshot — we
+      tint it with the brand primary so it matches the OK / CANCEL accents.
+    -->
+    <style name="AppDatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/brand_primary</item>
     </style>
 
 </resources>

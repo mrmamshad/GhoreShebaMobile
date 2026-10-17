@@ -15,6 +15,11 @@ buildscript {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        // Firebase / FCM: the google-services plugin generates the
+        // resource lookup for android/app/google-services.json at build
+        // time so react-native-firebase can initialize the default
+        // FirebaseApp automatically.
+        classpath("com.google.gms:google-services:4.4.2")
     }
 }
 

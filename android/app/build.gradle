@@ -1,6 +1,9 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+// FCM: apply after the react-native plugins so the generated resources
+// are picked up before autolinked libraries need them.
+apply plugin: "com.google.gms.google-services"
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -57,7 +60,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -77,14 +80,28 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.ghoreshebamobile"
+    namespace "com.ghoresebamobile"
     defaultConfig {
-        applicationId "com.ghoreshebamobile"
+        applicationId "com.ghoresebamobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 26
+        versionName "1.18.1"
     }
+    // Load release signing credentials from an untracked properties file so
+    // secrets never land in git. See android/keystore.properties (listed in
+    // .gitignore). If the file is missing (e.g. on a clean CI checkout), the
+    // release build falls back to the debug keystore and prints a warning.
+    def releaseKeystoreProps = new Properties()
+    def releaseKeystoreFile = rootProject.file("keystore.properties")
+    def releaseSigningReady = false
+    if (releaseKeystoreFile.exists()) {
+        releaseKeystoreProps.load(new FileInputStream(releaseKeystoreFile))
+        releaseSigningReady = true
+    } else {
+        println "⚠️  keystore.properties not found — release build will be unsigned/debug-signed"
+    }
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -92,18 +109,48 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (releaseSigningReady) {
+                storeFile file(releaseKeystoreProps['GHORE_SHEBA_STORE_FILE'])
+                storePassword releaseKeystoreProps['GHORE_SHEBA_STORE_PASSWORD']
+                keyAlias releaseKeystoreProps['GHORE_SHEBA_KEY_ALIAS']
+                keyPassword releaseKeystoreProps['GHORE_SHEBA_KEY_PASSWORD']
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig releaseSigningReady ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            shrinkResources enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+// React Native's autolinking generator caches the old applicationId in
+// ReactNativeApplicationEntryPoint.java even after we rename it in
+// defaultConfig. Patch the generated file every build so the import
+// statement matches the current namespace.
+tasks.register("fixAutolinkingEntryPoint") {
+    def entryFile = file("build/generated/autolinking/src/main/java/com/facebook/react/ReactNativeApplicationEntryPoint.java")
+    doLast {
+        if (entryFile.exists()) {
+            def oldPkg = "com.ghoreshebamobile"
+            def newPkg = "com.ghoresebamobile"
+            def text = entryFile.text
+            if (text.contains(oldPkg)) {
+                entryFile.text = text.replace(oldPkg, newPkg)
+            }
+        }
+    }
+}
+afterEvaluate {
+    tasks.matching { it.name == "compileReleaseJavaWithJavac" || it.name == "compileDebugJavaWithJavac" }.configureEach {
+        dependsOn("fixAutolinkingEntryPoint")
     }
 }
 

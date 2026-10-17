@@ -1,4 +1,4 @@
-package com.ghoreshebamobile
+package com.ghoresebamobile
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

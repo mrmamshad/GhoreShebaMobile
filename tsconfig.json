@@ -1,8 +1,35 @@
 {
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@app/*": ["src/app/*"],
+      "@app-config": ["src/config"],
+      "@app-config/*": ["src/config/*"],
+      "@api": ["src/api"],
+      "@api/*": ["src/api/*"],
+      "@components": ["src/components"],
+      "@components/*": ["src/components/*"],
+      "@context": ["src/context"],
+      "@context/*": ["src/context/*"],
+      "@features/*": ["src/features/*"],
+      "@navigation/*": ["src/navigation/*"],
+      "@shared/*": ["src/shared/*"],
+      "@screens/*": ["src/screens/*"],
+      "@services": ["src/services"],
+      "@services/*": ["src/services/*"],
+      "@theme": ["src/theme"],
+      "@app-types/*": ["src/types/*"],
+      "@i18n": ["src/i18n"],
+      "@i18n/*": ["src/i18n/*"]
+    },
+    "strict": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
     "types": ["jest"]
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"]
+  "exclude": ["**/node_modules", "**/Pods", "backend"]
 }

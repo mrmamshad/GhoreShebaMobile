@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paths exposed by our `FileProvider` (declared in AndroidManifest.xml).
+  These cover every location `RNHTMLtoPDF` might write to across
+  Android versions and OEM variations:
+
+  • `files-path`           -> getFilesDir()                 (internal)
+  • `cache-path`           -> getCacheDir()                 (internal cache)
+  • `external-files-path`  -> getExternalFilesDir(null)     (app-scoped external)
+  • `external-cache-path`  -> getExternalCacheDir()         (app-scoped cache)
+  • `external-path`        -> Environment.getExternalStorageDirectory()
+                              (legacy public storage, needed for older APIs)
+
+  A single `name="shared"` is enough because the authority is scoped
+  to the app id (see FileProvider declaration).
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="shared" path="." />
+    <cache-path name="shared_cache" path="." />
+    <external-files-path name="shared_external_files" path="." />
+    <external-cache-path name="shared_external_cache" path="." />
+    <external-path name="shared_external" path="." />
+</paths>

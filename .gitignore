@@ -65,6 +65,30 @@ yarn-error.log
 
 # testing
 /coverage
+/test-results
+/.jest-cache
+
+# environment files
+.env
+.env.local
+.env.*.local
+
+# IDE / editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.zed/
+*.swp
+*.swo
+
+# Logs / debug
+*.log
+npm-debug.log*
+yarn-debug.log*
+report.*.json
+
+# Metro cache
+metro-cache/
 
 # Yarn
 .yarn/*
@@ -73,3 +97,13 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Build outputs / release binaries (never version-control these)
+releases/
+*.apk
+*.aab
+
+# Local scratch / tooling artifacts
+.playwright-mcp/
+tmp_*
+amp

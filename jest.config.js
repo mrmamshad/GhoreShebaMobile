@@ -1,3 +1,25 @@
 module.exports = {
   preset: '@react-native/jest-preset',
+  setupFiles: ['./jest.setup.js'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '^@app/(.*)$': '<rootDir>/src/app/$1',
+    '^@app-config$': '<rootDir>/src/config',
+    '^@app-config/(.*)$': '<rootDir>/src/config/$1',
+    '^@api$': '<rootDir>/src/api',
+    '^@api/(.*)$': '<rootDir>/src/api/$1',
+    '^@components$': '<rootDir>/src/components',
+    '^@components/(.*)$': '<rootDir>/src/components/$1',
+    '^@context$': '<rootDir>/src/context',
+    '^@context/(.*)$': '<rootDir>/src/context/$1',
+    '^@features/(.*)$': '<rootDir>/src/features/$1',
+    '^@navigation/(.*)$': '<rootDir>/src/navigation/$1',
+    '^@shared/(.*)$': '<rootDir>/src/shared/$1',
+    '^@screens/(.*)$': '<rootDir>/src/screens/$1',
+    '^@theme$': '<rootDir>/src/theme',
+    '^@app-types/(.*)$': '<rootDir>/src/types/$1',
+  },
+  transformIgnorePatterns: [
+    'node_modules/(?!((jest-)?react-native|@react-native|@react-navigation|react-native-toast-message|react-native-safe-area-context|react-native-screens)/)',
+  ],
 };

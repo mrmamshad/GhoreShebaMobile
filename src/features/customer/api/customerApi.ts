@@ -1,0 +1,281 @@
+import { client } from '@api';
+import type { ApiListResponse, ApiMeta } from '@app-types/api';
+
+export type ServiceRequestStatus =
+  | 'pending'
+  | 'assigned'
+  | 'active'
+  | 'completed'
+  | 'cancelled';
+
+export interface ServicePackage {
+  id: number;
+  package_number?: string | null;
+  name: string;
+  details?: string | null;
+  price: string;
+  status: 'active' | 'inactive';
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AssignedUserRef {
+  id: number;
+  name: string;
+  email?: string;
+  phone?: string;
+  type?: string;
+  avatar?: string | null;
+  employee?: {
+    primary_registration_type?: string | null;
+  } | null;
+}
+
+export interface AssignedHospitalRef {
+  id: number;
+  name: string;
+  contact_person_name?: string;
+  clinic_mobile?: string;
+}
+
+export interface CustomerServiceRequest {
+  id: number;
+  customer_id: number;
+  service_package_id: number;
+  start_date: string;
+  start_time?: string | null;
+  end_date?: string | null;
+  end_time?: string | null;
+  status: ServiceRequestStatus;
+  notes?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  completion_notes?: string | null;
+  service_package?: ServicePackage;
+  assigned_user?: AssignedUserRef | null;
+  assigned_hospital?: AssignedHospitalRef | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ListParams {
+  search?: string;
+  page?: number;
+  per_page?: number;
+  status?: ServiceRequestStatus | 'all';
+  category?: 'health_care_service' | 'other_service';
+}
+
+export interface ProviderWorkHistoryItem {
+  id: number;
+  package_name: string | null;
+  completed_at: string | null;
+  started_at: string | null;
+}
+
+export interface ProviderProfile {
+  id: number;
+  name: string;
+  role: string;
+  /** What the provider actually selected during registration. */
+  primary_registration_type?: string | null;
+  avatar: string | null;
+  phone: string | null;
+  member_since: string | null;
+  stats: {
+    total_completed: number;
+    total_active: number;
+  };
+  work_history: ProviderWorkHistoryItem[];
+}
+
+export interface CreateBookingPayload {
+  service_package_id: number;
+  start_date: string;
+  start_time?: string;
+  end_date?: string;
+  end_time?: string;
+  notes?: string;
+}
+
+interface Envelope<T> {
+  success: boolean;
+  message?: string;
+  data: T;
+}
+
+function normalizeList<T>(
+  raw: unknown,
+  fallbackPerPage: number,
+): ApiListResponse<T> {
+  const emptyMeta: ApiMeta = {
+    current_page: 1,
+    last_page: 1,
+    per_page: fallbackPerPage,
+    total: 0,
+  };
+
+  if (!raw || typeof raw !== 'object') {
+    return { data: [], meta: emptyMeta };
+  }
+
+  const record = raw as Record<string, unknown>;
+
+  if (
+    record.data &&
+    typeof record.data === 'object' &&
+    !Array.isArray(record.data)
+  ) {
+    const inner = record.data as Record<string, unknown>;
+    if (Array.isArray(inner.data)) {
+      return {
+        data: inner.data as T[],
+        meta: buildMeta(
+          inner,
+          fallbackPerPage,
+          (inner.data as unknown[]).length,
+        ),
+      };
+    }
+  }
+
+  if (Array.isArray(record.data)) {
+    return {
+      data: record.data as T[],
+      meta: buildMeta(record, fallbackPerPage, record.data.length),
+    };
+  }
+
+  if (Array.isArray(raw)) {
+    return {
+      data: raw as T[],
+      meta: { ...emptyMeta, total: raw.length },
+    };
+  }
+
+  return { data: [], meta: emptyMeta };
+}
+
+function buildMeta(
+  source: Record<string, unknown>,
+  fallbackPerPage: number,
+  fallbackCount: number,
+): ApiMeta {
+  const meta = (source.meta as Record<string, unknown> | undefined) ?? source;
+  const num = (v: unknown, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? v
+      : typeof v === 'string' && !Number.isNaN(Number(v))
+      ? Number(v)
+      : fb;
+
+  return {
+    current_page: num(meta.current_page ?? source.current_page, 1),
+    last_page: num(meta.last_page ?? source.last_page, 1),
+    per_page: num(meta.per_page ?? source.per_page, fallbackPerPage),
+    total: num(meta.total ?? source.total, fallbackCount),
+  };
+}
+
+function unwrap<T>(payload: Envelope<T>): T {
+  return payload.data;
+}
+
+export const customerApi = {
+  async listPackages(
+    params: ListParams = {},
+  ): Promise<ApiListResponse<ServicePackage>> {
+    const perPage = params.per_page ?? 15;
+    const res = await client.get('/customer/service-packages', {
+      params: {
+        search: params.search,
+        page: params.page,
+        per_page: perPage,
+        category: params.category,
+      },
+    });
+    return normalizeList<ServicePackage>(res.data, perPage);
+  },
+
+  async getPackage(id: number): Promise<ServicePackage> {
+    const res = await client.get<Envelope<ServicePackage>>(
+      `/customer/service-packages/${id}`,
+    );
+    return unwrap(res.data);
+  },
+
+  async listRequests(
+    params: ListParams = {},
+  ): Promise<ApiListResponse<CustomerServiceRequest>> {
+    const perPage = params.per_page ?? 15;
+    const res = await client.get('/customer/service-requests', {
+      params: {
+        status: params.status,
+        page: params.page,
+        per_page: perPage,
+      },
+    });
+    return normalizeList<CustomerServiceRequest>(res.data, perPage);
+  },
+
+  async getRequest(id: number): Promise<CustomerServiceRequest> {
+    const res = await client.get<Envelope<CustomerServiceRequest>>(
+      `/customer/service-requests/${id}`,
+    );
+    return unwrap(res.data);
+  },
+
+  async createBooking(
+    payload: CreateBookingPayload,
+  ): Promise<CustomerServiceRequest> {
+    const res = await client.post<Envelope<CustomerServiceRequest>>(
+      '/customer/service-requests',
+      payload,
+    );
+    return unwrap(res.data);
+  },
+
+  async getProviderProfile(
+    providerId: number,
+    serviceRequestId?: number,
+  ): Promise<ProviderProfile> {
+    const response = await client.get<Envelope<ProviderProfile>>(
+      `/customer/providers/${providerId}`,
+      serviceRequestId
+        ? { params: { service_request_id: serviceRequestId } }
+        : undefined,
+    );
+    return unwrap(response.data);
+  },
+
+  async cancelBooking(id: number): Promise<CustomerServiceRequest> {
+    const res = await client.patch<Envelope<CustomerServiceRequest>>(
+      `/customer/service-requests/${id}/cancel`,
+    );
+    return unwrap(res.data);
+  },
+
+  /** Attendance ticks for one of the customer's own bookings (read-only). */
+  async getVisits(
+    serviceRequestId: number,
+    month?: string,
+  ): Promise<VisitsResponse> {
+    const res = await client.get<Envelope<VisitsResponse>>(
+      `/customer/service-requests/${serviceRequestId}/visits`,
+      month ? { params: { month } } : undefined,
+    );
+    return unwrap(res.data);
+  },
+};
+
+export interface ServiceVisitRecord {
+  id: number;
+  service_date: string;
+  marked_by?: number | null;
+}
+
+export interface VisitsResponse {
+  service_request_id: number;
+  visits: ServiceVisitRecord[];
+  total: number;
+}
