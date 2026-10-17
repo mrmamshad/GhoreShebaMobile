@@ -6,6 +6,21 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.18.2] — 2026-10-17
+
+### Fixed
+
+- **About Us screen (Mission / Vision):** the built-in fallback copy now
+  mirrors the current content served by `GET /about/mission-vision`, so the
+  screen no longer visibly swaps text once the server response arrives. The
+  live fetch is intentionally kept so web-admin edits still propagate to the
+  app without shipping a new build.
+
+### Changed
+
+- Version bumped to `1.18.2` — Android `versionCode 27` / `versionName
+  "1.18.2"`; `package.json` + `env.appVersion` kept in lockstep.
+
 ## [1.17.0] — 2026-08-17
 
 ### Changed
