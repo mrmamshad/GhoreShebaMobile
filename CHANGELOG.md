@@ -6,6 +6,13 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.18.3] — 2026-10-31
+
+### Changed
+
+- Version bumped to `1.18.3` — Android `versionCode 28` / `versionName "1.18.3"`; `package.json` + `env.appVersion` kept in lockstep.
+- Play Store release build for company account.
+
 ## [1.18.2] — 2026-10-17
 
 ### Fixed
