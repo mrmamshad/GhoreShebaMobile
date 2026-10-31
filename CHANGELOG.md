@@ -6,6 +6,13 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.18.4] — 2026-10-31
+
+### Changed
+
+- Version bumped to `1.18.4` — Android `versionCode 29` / `versionName "1.18.4"`.
+- Removed `READ_MEDIA_IMAGES` permission to comply with Google Play Photo & Video policy (system photo picker used).
+
 ## [1.18.3] — 2026-10-31
 
 ### Changed

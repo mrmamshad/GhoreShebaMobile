@@ -85,8 +85,8 @@ android {
         applicationId "com.ghoresebamobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 28
-        versionName "1.18.3"
+        versionCode 29
+        versionName "1.18.4"
     }
     // Load release signing credentials from an untracked properties file so
     // secrets never land in git. See android/keystore.properties (listed in

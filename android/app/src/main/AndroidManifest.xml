@@ -15,8 +15,6 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <!-- Android 13+ granular media permission for gallery pick. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 
     <!-- Live selfie capture during provider registration. `required=false`
          on the camera hardware features lets the app install on tablets
