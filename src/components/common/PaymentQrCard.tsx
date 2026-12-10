@@ -15,8 +15,7 @@ import { useTheme } from '@shared/theme';
 const paymentQr = require('../../../assets/brand/payment-qr.png');
 
 const MERCHANT_NAME = 'Ghore Seba Digital Service Ltd';
-const MERCHANT_ACCOUNT = '01712257887';
-const MERCHANT_BANK = 'Islami Bank · Bangla QR';
+const QR_LABEL = 'Bangla QR';
 
 /**
  * Merchant payment QR for Ghore Seba.
@@ -132,10 +131,7 @@ export const PaymentQrCard: React.FC = () => {
             </View>
 
             <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              {MERCHANT_BANK}
-            </Text>
-            <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-              A/C {MERCHANT_ACCOUNT}
+              {QR_LABEL}
             </Text>
 
             <Pressable
