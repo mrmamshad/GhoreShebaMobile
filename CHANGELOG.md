@@ -6,12 +6,15 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.18.9] — 2026-12-11
+
 ### Added
 
 - **Profile payment QR:** official Ghore Seba merchant Bangla QR (cropped
   from the bank artwork, with its white quiet zone preserved) shown on the
-  customer and provider profile screens. Compact tile under the identity
-  card; tapping opens a large, high-contrast modal for scanning.
+  provider's own profile and on the customer's provider profile (opened
+  from service details). Compact tile under the identity card; tapping
+  opens a large, high-contrast modal for scanning.
 - **Digital ID card:** front & back employee ID card, a dedicated "My ID"
   screen for providers, and the same card embedded in the customer's order
   detail and provider profile. Tapping the employee ID opens the ID screen.
@@ -20,6 +23,11 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ### Changed
 
+- Version bumped to `1.18.9` — Android `versionCode 35` / `versionName
+  "1.18.9"`; `package.json` + `env.appVersion` kept in lockstep.
+- FCM migrated to the Firebase modular Messaging API (no deprecation
+  warnings).
+- Tests added for the notifications API, digital ID card and live tracking.
 - **Login screen:** redesigned layout and validation flow.
 - **Registration:** selfie field and provider edit-profile updates.
 - **Provider:** Today screen and dashboard refinements.
