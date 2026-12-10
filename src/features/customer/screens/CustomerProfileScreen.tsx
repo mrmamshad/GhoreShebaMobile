@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { useAuth } from '@features/auth';
-import { Button, Card, PaymentQrCard, Screen } from '@shared/components';
+import { Button, Card, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
 import type { CustomerProfileStackParamList } from '@navigation/types';
 
@@ -173,9 +173,6 @@ export const CustomerProfileScreen: React.FC = () => {
             </Text>
           ) : null}
         </Card>
-
-        {/* Merchant payment QR — compact tile, tap to enlarge for scanning. */}
-        <PaymentQrCard />
 
         {/* Details */}
         <View>
