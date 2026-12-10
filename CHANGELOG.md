@@ -6,6 +6,85 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### Added
+
+- **Digital ID card:** front & back employee ID card, a dedicated "My ID"
+  screen for providers, and the same card embedded in the customer's order
+  detail and provider profile. Tapping the employee ID opens the ID screen.
+- **Notifications navigation:** the notification inbox is now registered in
+  both the customer and provider navigators, and the dashboard bell opens it.
+
+### Changed
+
+- **Login screen:** redesigned layout and validation flow.
+- **Registration:** selfie field and provider edit-profile updates.
+- **Provider:** Today screen and dashboard refinements.
+- **Debug builds:** now use the production API base URL
+  (`https://app.ghoreseba.com/api`) by design, so debug and release behave
+  the same against the live backend.
+
+## [1.18.8] — 2026-12-07
+
+### Added
+
+- **In-app notification inbox:** paginated list, unread count (polled), mark
+  one / mark all read, shared by the customer and provider apps.
+- **FCM for both roles:** push registration now runs for customers as well as
+  providers; assignment/order pushes deep-link to the relevant screen;
+  tokens are re-synced per role/account and unregistered on logout.
+- **Provider live location:** endpoint to report GPS position during an
+  active journey, plus device-token unregistration.
+- **Location hierarchy picker:** Division → District → Upazila selector used
+  in registration; `/locations` API client.
+- **Server-driven dashboard banners:** banner slider now loads from
+  `/banners`.
+- **Android location permissions:** fine/coarse location, with location
+  hardware features marked `required="false"`; Maps API key manifest
+  placeholder.
+
+### Changed
+
+- Notification sound native module and Android channel wiring.
+- Version bumped to `1.18.8` — Android `versionCode 34` / `versionName
+  "1.18.8"`.
+
+## [1.18.7] — 2026-11-26
+
+### Added
+
+- **Customer booking address picker:** Google Maps + geolocation with an
+  explicit permission disclosure, plus an address selection modal.
+- **Live tracking card:** map, route polyline and "call provider" action on
+  the customer order detail.
+- **Provider task detail:** map/navigation and location updates for assigned
+  jobs.
+- Google Play Services Location config (`playServicesLocationVersion`) and
+  iOS location usage description.
+
+### Fixed
+
+- `Card` now accepts `StyleProp<ViewStyle>` for composed styles.
+- Test setup updated and `locationService` unit tests added.
+
+## [1.18.6] — 2026-11-22
+
+### Added
+
+- Brand icon assets (Facebook, globe, phone) for profile/contact links.
+
+### Fixed
+
+- Storage URL resolution: avatar/selfie paths with a duplicated `storage/`
+  prefix no longer produce broken image URLs; added `getAvatarPath` fallback
+  chain.
+
+## [1.18.5] — 2026-11-14
+
+### Added
+
+- **Registration role confirmation:** new screen shown before customer or
+  provider signup so the account type is confirmed explicitly.
+
 ## [1.18.4] — 2026-10-31
 
 ### Changed
