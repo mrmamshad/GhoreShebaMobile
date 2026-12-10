@@ -4,7 +4,15 @@ import {
   PermissionsAndroid,
   Platform,
 } from 'react-native';
-import messaging, {
+import {
+  AuthorizationStatus,
+  getInitialNotification,
+  getMessaging,
+  getToken,
+  onMessage,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+  requestPermission,
   type FirebaseMessagingTypes,
 } from '@react-native-firebase/messaging';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,10 +57,10 @@ export async function requestNotificationPermission(): Promise<boolean> {
       }
     }
 
-    const authStatus = await messaging().requestPermission();
+    const authStatus = await requestPermission(getMessaging());
     const enabled =
-      authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-      authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+      authStatus === AuthorizationStatus.AUTHORIZED ||
+      authStatus === AuthorizationStatus.PROVISIONAL;
 
     if (!enabled) {
       logger.info('[fcm] user disabled notifications in OS settings');
@@ -75,7 +83,7 @@ export async function syncFcmTokenToBackend(
   userId?: number | string | null,
 ): Promise<string | null> {
   try {
-    const token = await messaging().getToken();
+    const token = await getToken(getMessaging());
     if (!token) {
       logger.info('[fcm] no token yet (device may still be registering)');
       return null;
@@ -111,7 +119,7 @@ export async function clearFcmTokenRegistration(
   role?: FcmUserRole | null,
 ): Promise<void> {
   try {
-    const token = await messaging().getToken();
+    const token = await getToken(getMessaging());
     if (token && role) {
       if (role === 'customer') {
         await customerApi.unregisterDeviceToken(token);
@@ -193,7 +201,7 @@ export function setupFcmHandlers(
   userId?: number | string | null,
   handlers: FcmHandlers = {},
 ): () => void {
-  const unsubOnMessage = messaging().onMessage(async remoteMessage => {
+  const unsubOnMessage = onMessage(getMessaging(), async remoteMessage => {
     logger.info('[fcm] foreground message', remoteMessage.data);
     displayForegroundNotification(remoteMessage);
     handlers.onForeground?.(remoteMessage);
@@ -214,7 +222,7 @@ export function setupFcmHandlers(
     },
   );
 
-  const unsubOnTokenRefresh = messaging().onTokenRefresh(async token => {
+  const unsubOnTokenRefresh = onTokenRefresh(getMessaging(), async token => {
     logger.info('[fcm] token refreshed, resyncing');
     await AsyncStorage.removeItem(LAST_SYNCED_TOKEN_KEY);
     await syncFcmTokenToBackend(role, userId);
@@ -222,14 +230,13 @@ export function setupFcmHandlers(
     logger.info('[fcm] resync complete', token.slice(0, 8) + '...');
   });
 
-  const unsubOnOpen = messaging().onNotificationOpenedApp(remoteMessage => {
+  const unsubOnOpen = onNotificationOpenedApp(getMessaging(), remoteMessage => {
     logger.info('[fcm] user tapped push (bg)', remoteMessage.data);
     handlers.onNotificationTap?.(remoteMessage);
   });
 
   // Cold-start case — check once after handlers are set up.
-  messaging()
-    .getInitialNotification()
+  getInitialNotification(getMessaging())
     .then(remoteMessage => {
       if (remoteMessage) {
         logger.info('[fcm] user tapped push (cold)', remoteMessage.data);

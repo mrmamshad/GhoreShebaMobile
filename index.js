@@ -3,7 +3,10 @@
  */
 
 import { AppRegistry } from 'react-native';
-import messaging from '@react-native-firebase/messaging';
+import {
+  getMessaging,
+  setBackgroundMessageHandler,
+} from '@react-native-firebase/messaging';
 
 import App from './App';
 import { name as appName } from './app.json';
@@ -13,7 +16,7 @@ import { name as appName } from './app.json';
 // background push, only this handler is invoked (React isn't
 // mounted). Keep it side-effect-free — the actual notification banner
 // is drawn by the OS from the `notification` field of the payload.
-messaging().setBackgroundMessageHandler(async remoteMessage => {
+setBackgroundMessageHandler(getMessaging(), async remoteMessage => {
   // Nothing to do — we let FCM display the notification. Handlers for
   // acting on the tap live in src/services/notifications.ts and fire
   // once the user opens the app.

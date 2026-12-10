@@ -42,7 +42,7 @@ jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 // Jest environment. Stub the surface we use so the app boots inside
 // tests without requiring a real native bridge.
 jest.mock('@react-native-firebase/messaging', () => {
-  const messaging = () => ({
+  const api = {
     requestPermission: jest.fn(() => Promise.resolve(1)),
     getToken: jest.fn(() => Promise.resolve('test-fcm-token')),
     onMessage: jest.fn(() => () => {}),
@@ -50,9 +50,16 @@ jest.mock('@react-native-firebase/messaging', () => {
     onTokenRefresh: jest.fn(() => () => {}),
     getInitialNotification: jest.fn(() => Promise.resolve(null)),
     setBackgroundMessageHandler: jest.fn(),
-  });
-  messaging.AuthorizationStatus = { AUTHORIZED: 1, PROVISIONAL: 2, DENIED: 0 };
-  return { __esModule: true, default: messaging };
+  };
+
+  return {
+    __esModule: true,
+    // Default export kept for any legacy namespaced call sites.
+    default: () => api,
+    getMessaging: jest.fn(() => ({})),
+    ...api,
+    AuthorizationStatus: { AUTHORIZED: 1, PROVISIONAL: 2, DENIED: 0 },
+  };
 });
 
 // Native picker cannot render in the Jest environment, so stub it with a
