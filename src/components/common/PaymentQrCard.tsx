@@ -82,7 +82,7 @@ export const PaymentQrCard: React.FC = () => {
               <Text
                 style={[styles.hint, { color: theme.colors.primary }]}
               >
-                Tap to enlarge ›
+                Tap to see big QR ›
               </Text>
             </View>
           </Pressable>
