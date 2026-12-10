@@ -22,6 +22,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSpinner,
+  PaymentQrCard,
   Screen,
 } from '@shared/components';
 import { getApiErrorMessage } from '@shared/api';
@@ -282,6 +283,9 @@ export const ProviderProfileScreen: React.FC = () => {
             <ReviewSummaryBadge summary={reviewSummary} />
           </View>
         </Card>
+
+        {/* Merchant payment QR — tap to enlarge for scanning. */}
+        <PaymentQrCard />
 
         {/* Services list */}
         {(() => {
