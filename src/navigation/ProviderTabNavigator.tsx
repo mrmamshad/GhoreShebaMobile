@@ -9,6 +9,7 @@ import { TabBarIcon, type TabIconName } from '@components/common';
 import { ChangeProviderPasswordScreen } from '@features/provider/screens/ChangeProviderPasswordScreen';
 import { CompleteTaskScreen } from '@features/provider/screens/CompleteTaskScreen';
 import { EditProviderProfileScreen } from '@features/provider/screens/EditProviderProfileScreen';
+import { MyIdCardScreen } from '@features/provider/screens/MyIdCardScreen';
 import { JobsScreen } from '@features/provider/screens/JobsScreen';
 import { ProviderProfileScreen } from '@features/provider/screens/ProviderProfileScreen';
 import { ProviderSettingsScreen } from '@features/provider/screens/ProviderSettingsScreen';
@@ -17,6 +18,7 @@ import { ProviderRecordScreen } from '@features/provider/screens/ProviderRecordS
 import { ProviderRecordDetailScreen } from '@features/provider/screens/ProviderRecordDetailScreen';
 import { TaskDetailScreen } from '@features/provider/screens/TaskDetailScreen';
 import { TodayScreen } from '@features/provider/screens/TodayScreen';
+import { NotificationsScreen } from '@features/notifications';
 import { useTheme } from '@shared/theme';
 
 import type {
@@ -85,6 +87,11 @@ const TodayNavigator = () => {
         name="CompleteTask"
         component={CompleteTaskScreen}
         options={{ title: 'Complete job' }}
+      />
+      <TodayStack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ title: 'Notifications' }}
       />
     </TodayStack.Navigator>
   );
@@ -169,6 +176,11 @@ const ProfileNavigator = () => {
         name="ProviderProfile"
         component={ProviderProfileScreen}
         options={{ title: 'Profile' }}
+      />
+      <ProfileStack.Screen
+        name="MyIdCard"
+        component={MyIdCardScreen}
+        options={{ title: 'My ID' }}
       />
       <ProfileStack.Screen
         name="EditProfile"

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -20,10 +20,16 @@ import {
   useNavigation,
 } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 
+import { bannersApi } from '@api';
 import { Screen } from '@shared/components';
+import { resolveStorageUrl } from '@shared/lib';
 import { useTheme } from '@shared/theme';
 import { useAuth } from '@features/auth/context';
+import { useUnreadNotificationCount } from '@features/notifications';
+
+const bellIconAsset = require('../../../../assets/brand/bell.png');
 
 // Logo lives outside the JS bundle so React Native's metro can pick the
 // right density at runtime. Same asset the login + invoice screens use
@@ -91,31 +97,58 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ mode }) => {
   const nav = useNavigation<NavigationProp<ParamListBase>>();
   const tabsNav = nav.getParent<NavigationProp<ParamListBase>>();
   const { user } = useAuth();
+  const { data: unreadCount = 0 } = useUnreadNotificationCount();
 
-  const slides = useMemo(
-    () => [
-      { id: 'banner1', image: banner1 },
-      { id: 'banner2', image: banner2 },
-    ],
-    [],
-  );
+  const { data: remoteBanners, refetch: refetchBanners } = useQuery({
+    queryKey: ['app-banners'],
+    queryFn: bannersApi.list,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const slides = useMemo<Array<{ id: string; image: ImageSourcePropType }>>(() => {
+    const fallback = [
+      { id: 'banner1', image: banner1 as ImageSourcePropType },
+      { id: 'banner2', image: banner2 as ImageSourcePropType },
+    ];
+    if (!remoteBanners || remoteBanners.length === 0) {
+      return fallback;
+    }
+    const mapped = remoteBanners
+      .map(b => {
+        const uri = resolveStorageUrl(b.image_url);
+        if (!uri) return null;
+        return {
+          id: `remote-${b.id}`,
+          image: { uri } as ImageSourcePropType,
+        };
+      })
+      .filter((item): item is { id: string; image: ImageSourcePropType } => item !== null);
+    return mapped.length > 0 ? mapped : fallback;
+  }, [remoteBanners]);
 
   const [activeSlide, setActiveSlide] = useState(0);
   const slideListRef = useRef<FlatList<(typeof slides)[number]>>(null);
 
-  // Pull-to-refresh: re-derives the date label + greeting (both are
-  // time-of-day dependent). There is no server data on this screen yet,
-  // but keeping the gesture here means it stays consistent with other
-  // screens and picks up a new date/period without a rebuild.
+  useEffect(() => {
+    if (activeSlide >= slides.length) {
+      setActiveSlide(0);
+    }
+  }, [activeSlide, slides.length]);
+
+  // Pull-to-refresh: re-derives the date label + greeting and refetches
+  // active slider banners from the backend so newly uploaded admin banners
+  // show up immediately without restarting the app.
   const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    // Let the spinner paint a frame before recomputing the date/greeting.
-    requestAnimationFrame(() => {
+    try {
+      await refetchBanners();
+    } finally {
       setRefreshing(false);
-    });
-  }, []);
+    }
+  }, [refetchBanners]);
 
   // Width-on-mount: FlatList needs an absolute pixel width for
   // `pagingEnabled` to snap cleanly. `Dimensions` is fine here — the
@@ -297,11 +330,21 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ mode }) => {
               opacity: pressed ? 0.7 : 1,
             },
           ]}
-          onPress={() => {
-            /* TODO: notifications screen */
-          }}
+          onPress={() => nav.navigate('Notifications' as never)}
         >
-          <BellGlyph color={theme.colors.primary} />
+          <Image
+            source={bellIconAsset}
+            style={styles.bellIcon}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
+          {unreadCount > 0 ? (
+            <View style={[styles.badge, { backgroundColor: theme.colors.danger }]}>
+              <Text style={styles.badgeText}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
       </View>
 
@@ -462,14 +505,6 @@ const TileIcon: React.FC<{ name: TileIconName; color: string }> = ({
   }
 };
 
-const BellGlyph: React.FC<{ color: string }> = ({ color }) => (
-  <View style={iconStyles.bellWrap}>
-    <View style={[iconStyles.bellBody, { borderColor: color }]} />
-    <View style={[iconStyles.bellBase, { backgroundColor: color }]} />
-    <View style={[iconStyles.bellClapper, { backgroundColor: color }]} />
-  </View>
-);
-
 const iconStyles = StyleSheet.create({
   circle: {
     width: 30,
@@ -594,6 +629,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bellIcon: { width: 22, height: 22 },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
   },
   scroll: { paddingTop: 0 },
   dateLabel: { fontSize: 13, marginBottom: 12 },

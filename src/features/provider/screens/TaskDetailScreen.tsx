@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -36,6 +36,17 @@ import {
   StatusPill,
 } from '@shared/components';
 import { useTheme } from '@shared/theme';
+import { useLanguage } from '@i18n/LanguageContext';
+import {
+  calculateDistanceKm,
+  estimateDurationMinutes,
+  extractGpsFromNotes,
+  formatDistance,
+  formatDuration,
+  requestLocationPermission,
+  watchUserLocation,
+} from '@shared/lib';
+import type { GeoPoint, UserLocation } from '@shared/types/location';
 import type { ProviderJobsStackParamList } from '@navigation/types';
 
 type Route = RouteProp<ProviderJobsStackParamList, 'TaskDetail'>;
@@ -151,6 +162,65 @@ export const TaskDetailScreen: React.FC = () => {
     [allReviews],
   );
 
+  const { language } = useLanguage();
+  const isBn = language === 'bn';
+
+  const [isJourneyActive, setIsJourneyActive] = useState(false);
+  const [providerLocation, setProviderLocation] = useState<UserLocation | null>(null);
+
+  // Extract customer destination coordinates
+  const customerGps = useMemo<GeoPoint | null>(() => {
+    if (data?.customer?.latitude && data?.customer?.longitude) {
+      return {
+        latitude: data.customer.latitude,
+        longitude: data.customer.longitude,
+      };
+    }
+    if (data?.latitude && data?.longitude) {
+      return {
+        latitude: data.latitude,
+        longitude: data.longitude,
+      };
+    }
+    return extractGpsFromNotes(data?.notes);
+  }, [data]);
+
+  // Distance & ETA
+  const journeyDistance = useMemo(() => {
+    if (!customerGps || !providerLocation) return null;
+    return calculateDistanceKm(providerLocation, customerGps);
+  }, [customerGps, providerLocation]);
+
+  const journeyEtaMinutes = useMemo(() => {
+    if (journeyDistance == null) return null;
+    return estimateDurationMinutes(journeyDistance);
+  }, [journeyDistance]);
+
+  // Manage live tracking watcher
+  useEffect(() => {
+    if (!isJourneyActive) return;
+
+    const stopWatching = watchUserLocation(
+      loc => {
+        setProviderLocation(loc);
+        if (data?.id) {
+          providerApi.updateLocation(data.id, {
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            heading: loc.heading,
+            speed: loc.speed,
+          });
+        }
+      },
+      () => {},
+      { interval: 10000, distanceFilter: 10 },
+    );
+
+    return () => {
+      stopWatching();
+    };
+  }, [isJourneyActive, data?.id]);
+
   const startMutation = useMutation({
     mutationFn: () => providerApi.startTask(route.params.requestId),
     onSuccess: () => {
@@ -255,12 +325,62 @@ export const TaskDetailScreen: React.FC = () => {
       data.status === 'pending');
 
   const openMaps = () => {
-    if (!data.customer?.address) return;
-    const encoded = encodeURIComponent(data.customer.address);
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${encoded}`;
-    Linking.canOpenURL(url)
-      .then(ok => (ok ? Linking.openURL(url) : null))
-      .catch(() => Alert.alert('Unable to open Maps'));
+    if (customerGps) {
+      const nativeUrl = `google.navigation:q=${customerGps.latitude},${customerGps.longitude}&mode=d`;
+      const webUrl = `https://www.google.com/maps/dir/?api=1&destination=${customerGps.latitude},${customerGps.longitude}`;
+      if (Platform.OS === 'android') {
+        Linking.canOpenURL(nativeUrl)
+          .then(supported => (supported ? Linking.openURL(nativeUrl) : Linking.openURL(webUrl)))
+          .catch(() => Linking.openURL(webUrl));
+        return;
+      }
+      Linking.openURL(webUrl).catch(() => Alert.alert('Unable to open Maps'));
+      return;
+    }
+
+    if (data.customer?.address) {
+      const encoded = encodeURIComponent(data.customer.address);
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${encoded}`;
+      Linking.canOpenURL(url)
+        .then(ok => (ok ? Linking.openURL(url) : null))
+        .catch(() => Alert.alert('Unable to open Maps'));
+      return;
+    }
+
+    Alert.alert(
+      isBn ? 'ঠিকানা নেই' : 'No address available',
+      isBn ? 'গ্রাহকের ঠিকানা খুঁজে পাওয়া যায়নি।' : 'Customer address not found.',
+    );
+  };
+
+  const handleStartJourney = async () => {
+    const hasPermission = await requestLocationPermission({
+      disclosureTitle: isBn ? 'লাইভ যাত্রা ট্র্যাকিং' : 'Live Journey Tracking',
+      disclosureMessage: isBn
+        ? 'আপনি গ্রাহকের ঠিকানায় পৌঁছানো পর্যন্ত আপনার লাইভ অবস্থান গ্রাহকের সাথে শেয়ার করা হবে যাতে তারা নিশ্চিন্তে অপেক্ষা করতে পারেন।'
+        : 'Your live location will be shared with the client until you arrive at their location.',
+    });
+    if (!hasPermission) {
+      Alert.alert(
+        isBn ? 'পারমিশন প্রয়োজন' : 'Permission Required',
+        isBn
+          ? 'যাত্রা শুরু করার জন্য লোকেশন পারমিশন দিন।'
+          : 'Please grant location permission to start journey tracking.',
+      );
+      return;
+    }
+    setIsJourneyActive(true);
+    openMaps();
+  };
+
+  const handleStopJourney = () => {
+    setIsJourneyActive(false);
+    Alert.alert(
+      isBn ? 'গন্তব্যে পৌঁছেছেন!' : 'Arrived at Destination!',
+      isBn
+        ? 'আপনার লাইভ ট্র্যাকিং বন্ধ করা হয়েছে। এবার সার্ভিস শুরু করতে পারেন।'
+        : 'Live journey tracking stopped. You can now begin service.',
+    );
   };
 
   const call = () => {
@@ -335,26 +455,153 @@ export const TaskDetailScreen: React.FC = () => {
               Contact unlocks once you start the job
             </Text>
           ) : null}
-          {data.customer?.address ? (
+          {data.customer?.address || customerGps ? (
             <Pressable
               onPress={openMaps}
               accessibilityRole="button"
               accessibilityLabel="Open in Maps"
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, marginTop: 4 })}
             >
               <Text
                 style={[styles.contactLine, { color: theme.colors.primary }]}
               >
-                📍 {data.customer.address}
+                📍 {data.customer?.address || `${customerGps?.latitude.toFixed(5)}, ${customerGps?.longitude.toFixed(5)}`}
               </Text>
+              {customerGps ? (
+                <Text
+                  style={[styles.contactGpsBadge, { color: theme.colors.textMuted }]}
+                >
+                  GPS: {customerGps.latitude.toFixed(5)}, {customerGps.longitude.toFixed(5)}
+                </Text>
+              ) : null}
               <Text
                 style={[styles.contactHint, { color: theme.colors.textMuted }]}
               >
-                Tap to open in Maps
+                {isBn ? 'গুগল ম্যাপসে নেভিগেশন দেখতে ট্যাপ করুন ›' : 'Tap to open Google Maps navigation ›'}
               </Text>
             </Pressable>
           ) : null}
         </Card>
+
+        {/* Live Journey Tracking Card */}
+        {data.status !== 'completed' && data.status !== 'cancelled' && !needsResponse ? (
+          <Card
+            style={[
+              styles.journeyCard,
+              isJourneyActive && {
+                borderColor: theme.colors.success,
+                backgroundColor: `${theme.colors.success}0c`,
+              },
+            ]}
+          >
+            <View style={styles.journeyHeader}>
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  { color: isJourneyActive ? theme.colors.success : theme.colors.textMuted },
+                ]}
+              >
+                {isJourneyActive
+                  ? (isBn ? '🟢 যাত্রা চলছে (LIVE TRACKING)' : '🟢 JOURNEY IN PROGRESS')
+                  : (isBn ? 'যাত্রার প্রস্তুতি (JOURNEY NAVIGATION)' : 'JOURNEY NAVIGATION')}
+              </Text>
+            </View>
+
+            {isJourneyActive ? (
+              <View style={styles.journeyActiveContent}>
+                <Text style={[styles.journeyActiveTitle, { color: theme.colors.text }]}>
+                  {isBn
+                    ? 'আপনার লাইভ লোকেশন কাস্টমারের সাথে শেয়ার হচ্ছে'
+                    : 'Your live location is being shared with the client'}
+                </Text>
+
+                {journeyDistance != null ? (
+                  <View style={styles.journeyMetricsRow}>
+                    <View style={styles.journeyMetricBox}>
+                      <Text style={[styles.journeyMetricLabel, { color: theme.colors.textMuted }]}>
+                        {isBn ? 'দূরত্ব' : 'Distance'}
+                      </Text>
+                      <Text style={[styles.journeyMetricValue, { color: theme.colors.primary }]}>
+                        {formatDistance(journeyDistance, isBn)}
+                      </Text>
+                    </View>
+                    <View style={styles.journeyMetricBox}>
+                      <Text style={[styles.journeyMetricLabel, { color: theme.colors.textMuted }]}>
+                        {isBn ? 'পৌঁছাতে সময়' : 'Est. Arrival'}
+                      </Text>
+                      <Text style={[styles.journeyMetricValue, { color: theme.colors.success }]}>
+                        {journeyEtaMinutes ? formatDuration(journeyEtaMinutes, isBn) : '—'}
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={[styles.journeySearching, { color: theme.colors.textMuted }]}>
+                    {isBn ? 'জিপিএস সিগন্যাল সংযোগ হচ্ছে...' : 'Connecting to GPS...'}
+                  </Text>
+                )}
+
+                <View style={styles.journeyActionsRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={openMaps}
+                    style={({ pressed }) => [
+                      styles.journeyNavBtn,
+                      {
+                        backgroundColor: theme.colors.primary,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.journeyBtnText}>
+                      {isBn ? '🗺️ ম্যাপস খুলুন' : '🗺️ Open Maps'}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={handleStopJourney}
+                    style={({ pressed }) => [
+                      styles.journeyArriveBtn,
+                      {
+                        borderColor: theme.colors.success,
+                        backgroundColor: `${theme.colors.success}18`,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.journeyArriveText, { color: theme.colors.success }]}>
+                      {isBn ? '✓ পৌঁছেছি' : '✓ Arrived'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.journeyInactiveContent}>
+                <Text style={[styles.journeyDesc, { color: theme.colors.textMuted }]}>
+                  {isBn
+                    ? 'কাস্টমারের ঠিকানায় রওনা হওয়ার সময় "রওনা হোন" চাপুন। কাস্টমার আপনার লাইভ ট্র্যাকিং দেখতে পাবেন।'
+                    : 'Tap "Start Journey" when heading to the client. They will see your live tracking and ETA.'}
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleStartJourney}
+                  style={({ pressed }) => [
+                    styles.startJourneyBtn,
+                    {
+                      backgroundColor: theme.colors.primary,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.startJourneyBtnText}>
+                    {isBn ? '🚗 রওনা হোন (Start Journey)' : '🚗 Start Journey'}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </Card>
+        ) : null}
 
         {/* Timeline */}
         <Card>
@@ -627,4 +874,98 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
   timelineValue: { fontSize: 14, fontWeight: '500', marginTop: 2 },
+
+  contactGpsBadge: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  journeyCard: {
+    borderWidth: 1,
+  },
+  journeyHeader: {
+    marginBottom: 4,
+  },
+  journeyActiveContent: {
+    marginTop: 4,
+  },
+  journeyActiveTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  journeyMetricsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 14,
+  },
+  journeyMetricBox: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
+  journeyMetricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginBottom: 2,
+    textTransform: 'uppercase',
+  },
+  journeyMetricValue: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  journeySearching: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    marginBottom: 12,
+  },
+  journeyActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  journeyNavBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  journeyArriveBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  journeyBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  journeyArriveText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  journeyInactiveContent: {
+    marginTop: 4,
+  },
+  journeyDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  startJourneyBtn: {
+    height: 46,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  startJourneyBtnText: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

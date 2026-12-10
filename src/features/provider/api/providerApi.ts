@@ -13,6 +13,8 @@ export interface CustomerRef {
   email?: string;
   contact_number?: string;
   address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /**
@@ -246,6 +248,12 @@ export const providerApi = {
     });
   },
 
+  async unregisterDeviceToken(token: string): Promise<void> {
+    await client.delete('/provider/device-tokens', {
+      data: { token },
+    });
+  },
+
   async setAvailability(isAvailable: boolean): Promise<boolean> {
     const res = await client.patch<Envelope<{ is_available: boolean }>>(
       '/provider/availability',
@@ -279,5 +287,27 @@ export const providerApi = {
       { service_date: serviceDate },
     );
     return res.data.data.visit;
+  },
+
+  /**
+   * Update provider's live GPS location during an active journey.
+   */
+  async updateLocation(
+    serviceRequestId: number,
+    location: {
+      latitude: number;
+      longitude: number;
+      heading?: number | null;
+      speed?: number | null;
+    },
+  ): Promise<void> {
+    try {
+      await client.post(
+        `/provider/service-requests/${serviceRequestId}/location`,
+        location,
+      );
+    } catch {
+      // Non-blocking telemetry fallback
+    }
   },
 };

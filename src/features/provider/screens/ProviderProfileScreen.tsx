@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -12,11 +11,16 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
 
+import { formatProviderLocation } from '@api';
 import { useAuth } from '@features/auth';
+import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
 import { Button, Card, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
 import type { ProviderProfileStackParamList } from '@navigation/types';
+
+const mapPinIcon = require('../../../../assets/brand/map-pin.png');
 
 type Nav = NativeStackNavigationProp<
   ProviderProfileStackParamList,
@@ -103,6 +107,7 @@ const ActionRow: React.FC<ActionRowProps> = ({ label, hint, onPress }) => {
 export const ProviderProfileScreen: React.FC = () => {
   const { user, logout, refreshUser } = useAuth();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -123,6 +128,26 @@ export const ProviderProfileScreen: React.FC = () => {
   const confirmLogout = () => setLogoutConfirmOpen(true);
 
   const initials = initialsOf(user?.name ?? '');
+  const locationLabel = formatProviderLocation(user?.employee);
+  const employeeId =
+    user?.employee?.employee_id ||
+    user?.employee_id ||
+    (user?.id ? `SP-${user.id}` : null);
+  const bloodGroup = user?.employee?.blood_group || user?.blood_group || null;
+
+  const serviceTypes: string[] = (() => {
+    const raw = user?.employee?.registration_types;
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+    }
+    const single = user?.employee?.primary_registration_type ?? user?.type;
+    return single ? [single] : [];
+  })();
+
+  const formatServiceType = (key: string): string => {
+    const match = PROVIDER_REGISTRATION_TYPES.find(opt => opt.value === key);
+    return match ? t(match.labelKey) : humanRole(key);
+  };
 
   return (
     <Screen>
@@ -174,6 +199,25 @@ export const ProviderProfileScreen: React.FC = () => {
           <Text style={[styles.name, { color: theme.colors.text }]}>
             {user?.name ?? 'Provider'}
           </Text>
+          {locationLabel ? (
+            <View style={styles.locationRow}>
+              <Image
+                source={mapPinIcon}
+                style={styles.locationIcon}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+              <Text
+                style={[
+                  styles.locationText,
+                  { color: theme.colors.textMuted },
+                ]}
+                numberOfLines={2}
+              >
+                {locationLabel}
+              </Text>
+            </View>
+          ) : null}
           <View
             style={[
               styles.rolePill,
@@ -181,12 +225,60 @@ export const ProviderProfileScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.roleText, { color: theme.colors.primary }]}>
-              {humanRole(
-                user?.employee?.primary_registration_type ?? user?.type,
-              )}
+              {user?.provider_type === 'partner'
+                ? 'Service Partner'
+                : 'Service Provider'}
             </Text>
           </View>
         </Card>
+
+        {/* Services list */}
+        {serviceTypes.length > 0 ? (
+          <View>
+            <Text
+              style={[styles.sectionLabel, { color: theme.colors.textMuted }]}
+            >
+              SERVICES ({serviceTypes.length})
+            </Text>
+            <Card>
+              {serviceTypes.map((typeKey, idx) => (
+                <View
+                  key={typeKey}
+                  style={[
+                    styles.serviceRow,
+                    idx < serviceTypes.length - 1
+                      ? {
+                          borderBottomWidth: StyleSheet.hairlineWidth,
+                          borderBottomColor: theme.colors.border,
+                        }
+                      : null,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.serviceCheck,
+                      { backgroundColor: theme.colors.primary + '16' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.serviceCheckText,
+                        { color: theme.colors.primary },
+                      ]}
+                    >
+                      ✓
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.serviceLabel, { color: theme.colors.text }]}
+                  >
+                    {formatServiceType(typeKey)}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          </View>
+        ) : null}
 
         {/* Details */}
         <View>
@@ -196,9 +288,54 @@ export const ProviderProfileScreen: React.FC = () => {
             DETAILS
           </Text>
           <Card>
+            <Pressable
+              onPress={() => navigation.navigate('MyIdCard')}
+              accessibilityRole="button"
+              accessibilityLabel="View My ID card"
+              style={({ pressed }) => [
+                styles.detailRow,
+                {
+                  borderBottomColor: theme.colors.border,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  opacity: pressed ? 0.65 : 1,
+                },
+              ]}
+            >
+              <View>
+                <Text
+                  style={[styles.detailLabel, { color: theme.colors.textMuted }]}
+                >
+                  Employee ID
+                </Text>
+                <Text
+                  style={[
+                    styles.detailValue,
+                    { color: theme.colors.primary, fontWeight: '700' },
+                  ]}
+                >
+                  {employeeId || 'Not set'}
+                </Text>
+              </View>
+              <Text style={[styles.myIdLink, { color: theme.colors.primary }]}>
+                My ID ›
+              </Text>
+            </Pressable>
             <DetailRow label="Email" value={user?.email} />
             <DetailRow label="Phone" value={user?.phone ?? undefined} />
-            <DetailRow label="Role" value={humanRole(user?.type)} />
+            {user?.provider_type !== 'partner' ? (
+              <DetailRow label="Blood Group" value={bloodGroup} />
+            ) : null}
+            <DetailRow label="Location" value={locationLabel} />
+            <DetailRow
+              label="Account Type"
+              value={
+                user?.provider_type === 'partner'
+                  ? 'Service Partner'
+                  : 'Service Provider'
+              }
+            />
             <DetailRow label="Status" value={user?.status ?? 'active'} />
           </Card>
         </View>
@@ -212,8 +349,13 @@ export const ProviderProfileScreen: React.FC = () => {
           </Text>
           <Card>
             <ActionRow
+              label="My ID"
+              hint="View your official Ghore Seba digital ID card."
+              onPress={() => navigation.navigate('MyIdCard')}
+            />
+            <ActionRow
               label="Edit profile"
-              hint="Update your name, email and phone."
+              hint="Update your profile photo."
               onPress={() => navigation.navigate('EditProfile')}
             />
             <ActionRow
@@ -318,10 +460,53 @@ const styles = StyleSheet.create({
   avatarImage: { width: '100%', height: '100%' },
   avatarText: { fontSize: 30, fontWeight: '700' },
   name: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+  },
+  locationIcon: {
+    width: 14,
+    height: 14,
+  },
+  locationText: {
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+  myIdLink: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   rolePill: {
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
+  },
+  serviceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 11,
+    gap: 12,
+  },
+  serviceCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  serviceCheckText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  serviceLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
   },
   roleText: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4 },
   sectionLabel: {

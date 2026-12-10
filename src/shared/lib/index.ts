@@ -6,4 +6,18 @@ export type {
   RateLimiterState,
 } from './rateLimiter';
 export { isNonEmptyString, isValidEmail } from './validators';
-export { resolveStorageUrl } from './storageUrl';
+export { resolveStorageUrl, getAvatarPath } from './storageUrl';
+export {
+  requestLocationPermission,
+  getCurrentLocation,
+  watchUserLocation,
+  reverseGeocode,
+  clearGeocodeCache,
+  calculateDistanceKm,
+  formatDistance,
+  estimateDurationMinutes,
+  formatDuration,
+  encodeGpsInNotes,
+  extractGpsFromNotes,
+} from './locationService';
+export type { LocationPermissionOptions } from './locationService';

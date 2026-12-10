@@ -14,12 +14,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { authApi } from '@api';
+import { authApi, formatProviderLocation } from '@api';
 import { SelfieField } from '@features/auth/components/SelfieField';
 import type { PickedFile } from '@features/auth/screens/register/types';
 import { useAuth } from '@features/auth';
 import { getApiErrorMessage } from '@shared/api';
-import { Button, Card, Input, Screen } from '@shared/components';
+import { resolveStorageUrl } from '@shared/lib';
+import { Button, Card, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
 import type { ProviderProfileStackParamList } from '@navigation/types';
 
@@ -28,14 +29,34 @@ type Nav = NativeStackNavigationProp<
   'EditProfile'
 >;
 
+const InfoRow: React.FC<{ label: string; value: string }> = ({
+  label,
+  value,
+}) => {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.infoRow}>
+      <Text style={[styles.infoLabel, { color: theme.colors.textMuted }]}>
+        {label}
+      </Text>
+      <Text style={[styles.infoValue, { color: theme.colors.text }]}>
+        {value}
+      </Text>
+    </View>
+  );
+};
+
 export const EditProviderProfileScreen: React.FC = () => {
   const { theme } = useTheme();
   const navigation = useNavigation<Nav>();
   const { user, setUser } = useAuth();
 
-  const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
-  const [phone, setPhone] = useState(user?.phone ?? '');
+  // The provider can only change the profile photo from the app. Name,
+  // email, phone, blood group and location are read-only here — edits go
+  // through the admin panel (employee update request flow).
+  const locationLabel = formatProviderLocation(user?.employee);
+  const bloodGroup =
+    user?.employee?.blood_group ?? user?.blood_group ?? null;
   // New selfie picked from camera/gallery — only sent when changed.
   const [selfieFile, setSelfieFile] = useState<PickedFile | undefined>(
     undefined,
@@ -45,9 +66,6 @@ export const EditProviderProfileScreen: React.FC = () => {
   const mutation = useMutation({
     mutationFn: async () =>
       authApi.updateStaffProfile({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() || null,
         selfie: selfieFile
           ? {
               uri: selfieFile.uri,
@@ -69,12 +87,11 @@ export const EditProviderProfileScreen: React.FC = () => {
   });
 
   const submit = () => {
-    if (!name.trim()) {
-      Alert.alert('Name required', 'Please enter your name.');
-      return;
-    }
-    if (!email.trim()) {
-      Alert.alert('Email required', 'Please enter your email.');
+    if (!selfieFile) {
+      Alert.alert(
+        'Photo required',
+        'Choose a new profile photo to update.',
+      );
       return;
     }
     mutation.mutate();
@@ -94,29 +111,25 @@ export const EditProviderProfileScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
         >
           <Card>
-            <Input
-              label="Full name"
-              value={name}
-              onChangeText={setName}
-              placeholder="Your full name"
-              autoCapitalize="words"
-            />
-            <Input
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-            />
-            <Input
-              label="Phone"
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="e.g. 01700000000"
-              keyboardType="phone-pad"
-            />
+            <InfoRow label="Full name" value={user?.name || '—'} />
+            {user?.email ? (
+              <InfoRow label="Email" value={user.email} />
+            ) : null}
+            {user?.phone ? (
+              <InfoRow label="Phone" value={user.phone} />
+            ) : null}
+            {user?.provider_type !== 'partner' && bloodGroup ? (
+              <InfoRow label="Blood Group" value={bloodGroup} />
+            ) : null}
+            {locationLabel ? (
+              <InfoRow label="Location" value={locationLabel} />
+            ) : null}
+            <Text
+              style={[styles.lockHint, { color: theme.colors.textMuted }]}
+            >
+              These details can only be changed by the Ghore Seba admin. You
+              can update your profile photo below.
+            </Text>
           </Card>
 
           {user?.avatar_pending ? (
@@ -146,6 +159,9 @@ export const EditProviderProfileScreen: React.FC = () => {
               value={selfieFile}
               onChange={setSelfieFile}
               required={false}
+              currentImageUri={resolveStorageUrl(
+                user?.avatar || user?.selfie || user?.avatar_pending,
+              )}
             />
           </Card>
 
@@ -211,6 +227,25 @@ export const EditProviderProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingBottom: 32 },
+  infoRow: {
+    paddingVertical: 8,
+  },
+  infoLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  infoValue: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  lockHint: {
+    marginTop: 10,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   pendingNotice: {
     padding: 12,
     borderRadius: 10,

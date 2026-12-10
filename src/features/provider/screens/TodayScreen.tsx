@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Image,
   Linking,
   Platform,
   Pressable,
@@ -28,6 +29,7 @@ import {
   useTodaySnapshot,
 } from '@features/provider/hooks';
 import type { ProviderServiceRequest } from '@features/provider/api';
+import { useUnreadNotificationCount } from '@features/notifications';
 import { getApiErrorMessage } from '@shared/api';
 import {
   Button,
@@ -42,6 +44,8 @@ import { useTheme } from '@shared/theme';
 import type { ProviderTodayStackParamList } from '@navigation/types';
 
 type Nav = NativeStackNavigationProp<ProviderTodayStackParamList, 'Today'>;
+
+const bellIconAsset = require('../../../../assets/brand/bell.png');
 
 const greeting = (name?: string | null) => {
   const hour = new Date().getHours();
@@ -160,6 +164,7 @@ export const TodayScreen: React.FC = () => {
   const { theme } = useTheme();
   const { user } = useAuth();
   const navigation = useNavigation<Nav>();
+  const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const qc = useQueryClient();
 
   const { data, isLoading, isError, error, refetch, isRefetching } =
@@ -356,19 +361,20 @@ export const TodayScreen: React.FC = () => {
         }
       >
         {/* Greeting */}
-        <View>
-          <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>
-            TODAY ·{' '}
-            {now.toLocaleDateString(undefined, {
-              weekday: 'long',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </Text>
-          <Text style={[styles.greeting, { color: theme.colors.text }]}>
-            {greeting(user?.name)}
-          </Text>
-          <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>
+              TODAY ·{' '}
+              {now.toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </Text>
+            <Text style={[styles.greeting, { color: theme.colors.text }]}>
+              {greeting(user?.name)}
+            </Text>
+            <Text style={[styles.subtitle, { color: theme.colors.textMuted }]}>
             {(() => {
               // Prefer the merged list so multi-day jobs count toward the
               // header, but fall back to the backend counts when the
@@ -390,7 +396,39 @@ export const TodayScreen: React.FC = () => {
               if (done > 0) parts.push(`${done} completed`);
               return parts.join(' · ') + '.';
             })()}
-          </Text>
+            </Text>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            hitSlop={10}
+            onPress={() => navigation.navigate('Notifications')}
+            style={({ pressed }) => [
+              styles.bellButton,
+              {
+                backgroundColor: theme.colors.surfaceElevated,
+                borderColor: theme.colors.border,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+            <Image
+              source={bellIconAsset}
+              style={styles.bellIcon}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
+            {unreadCount > 0 ? (
+              <View
+                style={[styles.bellBadge, { backgroundColor: theme.colors.danger }]}
+              >
+                <Text style={styles.bellBadgeText}>
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
 
         {/* Notification sound banner — shown only when the push channel
@@ -620,6 +658,34 @@ export const TodayScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  headerText: { flex: 1 },
+  bellButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellIcon: { width: 22, height: 22 },
+  bellBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
   scroll: { paddingBottom: 32 },
   eyebrow: {
     fontSize: 11,

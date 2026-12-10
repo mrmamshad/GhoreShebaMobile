@@ -5,6 +5,7 @@ import {
   PendingVerificationScreen,
   RegisterCustomerScreen,
   RegisterProviderScreen,
+  RegisterRoleConfirmScreen,
 } from '@features/auth/screens';
 
 import type { AuthStackParamList } from './types';
@@ -14,6 +15,11 @@ const Stack = createNativeStackNavigator<AuthStackParamList>();
 export const AuthStack: React.FC = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="Login" component={LoginScreen} />
+    <Stack.Screen
+      name="RegisterRoleConfirm"
+      component={RegisterRoleConfirmScreen}
+      options={{ animation: 'slide_from_right' }}
+    />
     <Stack.Screen
       name="RegisterProvider"
       component={RegisterProviderScreen}

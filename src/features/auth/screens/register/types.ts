@@ -8,6 +8,7 @@
  */
 
 export type Gender = 'male' | 'female' | 'other';
+export type ProviderType = 'provider' | 'partner';
 
 /**
  * A single document that the user has selected from their device.
@@ -31,12 +32,14 @@ export type DocumentSlot =
 
 export interface RegistrationFormState {
   // Step 1 — Basic
+  providerType: ProviderType;
   name: string;
   email: string;
   phone: string;
   password: string;
   passwordConfirmation: string;
   gender: Gender | null;
+  bloodGroup: string;
   dateOfBirth: string; // ISO YYYY-MM-DD, empty string when not set
   /**
    * Service capabilities this provider is registering under. Multi-
@@ -50,6 +53,12 @@ export interface RegistrationFormState {
   registrationTypes: string[];
 
   // Step 2 — Contact
+  divisionId: number | null;
+  divisionName: string;
+  districtId: number | null;
+  districtName: string;
+  upazilaId: number | null;
+  upazilaName: string;
   addressLine1: string;
   addressLine2: string;
   city: string;
@@ -69,14 +78,22 @@ export interface RegistrationFormState {
 }
 
 export const emptyRegistrationForm: RegistrationFormState = {
+  providerType: 'provider',
   name: '',
   email: '',
   phone: '',
   password: '',
   passwordConfirmation: '',
   gender: null,
+  bloodGroup: '',
   dateOfBirth: '',
   registrationTypes: [],
+  divisionId: null,
+  divisionName: '',
+  districtId: null,
+  districtName: '',
+  upazilaId: null,
+  upazilaName: '',
   addressLine1: '',
   addressLine2: '',
   city: '',

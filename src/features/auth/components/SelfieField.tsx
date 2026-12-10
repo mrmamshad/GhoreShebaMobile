@@ -47,6 +47,12 @@ interface Props {
   onChange: (file: PickedFile | undefined) => void;
   required?: boolean;
   error?: string;
+  /**
+   * Existing photo already on the profile (edit mode). Shown in the
+   * preview so the provider sees what is currently uploaded and the
+   * placeholder reads "Tap to update selfie" instead of "Tap to add".
+   */
+  currentImageUri?: string | null;
 }
 
 const humanFileSize = (bytes: number): string => {
@@ -95,6 +101,7 @@ export const SelfieField: React.FC<Props> = ({
   onChange,
   required,
   error,
+  currentImageUri,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -290,6 +297,13 @@ export const SelfieField: React.FC<Props> = ({
       >
         {value?.uri ? (
           <Image source={{ uri: value.uri }} style={styles.preview} />
+        ) : currentImageUri ? (
+          <View style={styles.currentWrap}>
+            <Image source={{ uri: currentImageUri }} style={styles.preview} />
+            <View style={styles.updateOverlay}>
+              <Text style={styles.updateOverlayText}>Tap to update selfie</Text>
+            </View>
+          </View>
         ) : (
           <View style={styles.placeholder}>
             {busy ? (
@@ -484,6 +498,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   preview: { width: '100%', height: '100%' },
+  currentWrap: { width: '100%', height: '100%' },
+  updateOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(31,18,51,0.62)',
+    alignItems: 'center',
+  },
+  updateOverlayText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   placeholder: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   cameraIcon: { fontSize: 32 },
   placeholderText: { fontSize: 12, fontWeight: '500' },

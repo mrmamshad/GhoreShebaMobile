@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -75,14 +76,19 @@ type StepKey = 'basic' | 'contact' | 'documents' | 'review';
 // mapping them would cause the "back to step 3" bounce whenever the
 // backend (temporarily) still enforces them as required.
 const STEP_FOR_FIELD: Record<string, number> = {
+  provider_type: 0,
   name: 0,
   email: 0,
   phone: 0,
   password: 0,
   password_confirmation: 0,
   gender: 0,
+  blood_group: 0,
   date_of_birth: 0,
   registration_types: 0,
+  division_id: 1,
+  district_id: 1,
+  upazila_id: 1,
   address_line_1: 1,
   address_line_2: 1,
   city: 1,
@@ -261,13 +267,17 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
 
   const buildFormData = useCallback((): FormData => {
     const data = new FormData();
+    data.append('provider_type', form.providerType);
     data.append('name', form.name.trim());
     data.append('email', form.email.trim().toLowerCase());
     data.append('phone', form.phone.trim());
     data.append('password', form.password);
     data.append('password_confirmation', form.passwordConfirmation);
-    if (form.gender) data.append('gender', form.gender);
-    if (form.dateOfBirth) data.append('date_of_birth', form.dateOfBirth);
+    if (form.providerType !== 'partner') {
+      if (form.gender) data.append('gender', form.gender);
+      if (form.bloodGroup) data.append('blood_group', form.bloodGroup);
+      if (form.dateOfBirth) data.append('date_of_birth', form.dateOfBirth);
+    }
     // `registration_types` is required by the backend validator; step
     // 1 validation already blocks the user from reaching submit without
     // at least one selection. Each value goes on the wire as a repeated
@@ -277,6 +287,9 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
       data.append('registration_types[]', type);
     }
 
+    if (form.divisionId) data.append('division_id', String(form.divisionId));
+    if (form.districtId) data.append('district_id', String(form.districtId));
+    if (form.upazilaId) data.append('upazila_id', String(form.upazilaId));
     if (form.addressLine1.trim())
       data.append('address_line_1', form.addressLine1.trim());
     if (form.addressLine2.trim())
@@ -492,6 +505,31 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
             currentIndex={currentStep}
           />
 
+          {/* Quick switch to Customer registration */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.replace('RegisterCustomer')}
+            style={[
+              styles.switchRoleBanner,
+              {
+                backgroundColor: `${theme.colors.primary}10`,
+                borderColor: `${theme.colors.primary}30`,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.switchRoleText,
+                { color: theme.colors.primary },
+              ]}
+            >
+              সেবা গ্রহণকারী (Customer) হিসেবে নিবন্ধন করতে চান?{' '}
+              <Text style={{ fontWeight: '700', textDecorationLine: 'underline' }}>
+                এখানে ট্যাপ করুন →
+              </Text>
+            </Text>
+          </Pressable>
+
           <Card style={styles.card}>
             <Text style={[styles.stepTitle, { color: theme.colors.text }]}>
               {activeStep.title}
@@ -571,6 +609,20 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  switchRoleBanner: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginTop: 10,
+    marginBottom: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchRoleText: {
+    fontSize: 12,
+    textAlign: 'center',
   },
   card: {
     padding: 18,

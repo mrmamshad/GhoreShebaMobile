@@ -21,6 +21,7 @@ import { WriteReviewScreen } from '@features/customer/screens/WriteReviewScreen'
 import { AboutUsScreen } from '@features/dashboard/screens/AboutUsScreen';
 import { DashboardScreen } from '@features/dashboard/screens/DashboardScreen';
 import { RateUsScreen } from '@features/dashboard/screens/RateUsScreen';
+import { NotificationsScreen } from '@features/notifications';
 import { useTheme } from '@shared/theme';
 
 import type {
@@ -77,6 +78,11 @@ const DashboardNavigator = () => {
         name="RateUs"
         component={RateUsScreen}
         options={{ title: 'Rate Us' }}
+      />
+      <DashboardStack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ title: 'Notifications' }}
       />
     </DashboardStack.Navigator>
   );

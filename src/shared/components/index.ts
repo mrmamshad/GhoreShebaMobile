@@ -19,3 +19,12 @@ export type { Status } from '@components/common/StatusPill';
 export { TabBarIcon } from '@components/common/TabBarIcon';
 export type { TabIconName } from '@components/common/TabBarIcon';
 export { ThemedStatusBar } from '@components/common/ThemedStatusBar';
+export { LocationPickerModal } from './maps/LocationPickerModal';
+export type { LocationPickerModalProps } from './maps/LocationPickerModal';
+export { LocationHierarchyPicker } from '@components/common/LocationHierarchyPicker';
+export type {
+  LocationHierarchyPickerProps,
+  LocationHierarchyValue,
+} from '@components/common/LocationHierarchyPicker';
+export { DigitalIdCard } from '@components/common/DigitalIdCard';
+export type { DigitalIdCardProps } from '@components/common/DigitalIdCard';

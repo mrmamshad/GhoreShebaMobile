@@ -4,6 +4,7 @@ import {
   Easing,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +26,9 @@ import type { AuthStackParamList } from '../../../navigation/types';
 
 // Full brand logo with TM mark.
 const brandLogoWithTagline = require('../../../../assets/brand/tm_logo-transparent.png');
+const globeIconAsset = require('../../../../assets/brand/globe-icon.png');
+const phoneIconAsset = require('../../../../assets/brand/phone-icon.png');
+const facebookIconAsset = require('../../../../assets/brand/facebook-icon.png');
 
 /**
  * Single-screen login with a segmented role toggle at the top. Both fields
@@ -54,14 +58,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   // without scrolling. Values below chosen empirically against 5.5"–6.7"
   // Android handsets and iPhone SE.
   const scrollRef = useRef<ScrollView>(null);
-  const isCompact = height < 720;
+  const isCompact = height < 760;
   // Keep layout stable when the keyboard opens. Android already resizes the
   // window via adjustResize, so shrinking the hero again creates a large gap.
   const isShortScreen = height < 680;
-  const logoSize = isShortScreen ? 100 : isCompact ? 108 : 148;
-  const heroTopPad = isShortScreen ? 18 : isCompact ? 16 : 28;
-  const headerGap = isShortScreen ? -10 : isCompact ? -10 : -12;
-  const scrollBottomPad = isShortScreen ? 60 : 80;
+  const logoSize = isShortScreen ? 84 : isCompact ? 92 : 112;
+  const heroTopPad = isShortScreen ? 10 : isCompact ? 12 : 18;
+  const headerGap = isShortScreen ? -14 : isCompact ? -12 : -10;
+  const scrollBottomPad = isShortScreen ? 12 : 16;
   const horizontalPad = width < 380 ? 16 : 24;
 
   const [role, setRole] = useState<Role>('customer');
@@ -180,40 +184,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     }
   };
 
-  // App is light-only — a soft slate wash on the light background.
-  const accentColor = 'rgba(15, 23, 42, 0.05)';
-
   return (
     <Screen>
-      {/* Ambient diagonal accents */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View
-          style={[
-            styles.accentLine,
-            {
-              backgroundColor: accentColor,
-              top: '10%',
-              left: -width * 0.2,
-              width: width * 1.4,
-              transform: [{ rotate: '-14deg' }],
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.accentLine,
-            {
-              backgroundColor: accentColor,
-              top: '15%',
-              left: -width * 0.2,
-              width: width * 1.4,
-              transform: [{ rotate: '-14deg' }],
-              opacity: 0.6,
-            },
-          ]}
-        />
-      </View>
-
       <KeyboardAvoidingView
         style={styles.flex}
         // Use padding on both platforms so KAV lifts the focused field
@@ -272,7 +244,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
               style={{ width: logoSize, height: logoSize }}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
-              accessibilityLabel={t('brand.name')}
+              accessibilityLabel="Ghore Seba"
             />
           </Animated.View>
 
@@ -282,10 +254,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             {renderWelcomeHeading(t, theme.colors.primary)}
           </Text>
           <Text style={[styles.selectPrompt, { color: theme.colors.text }]}>
-            {t('login.selectPrompt')}
+            আপনি সেবা গ্রহণ করবেন, নাকি সেবা প্রদান করবেন?
           </Text>
 
-          {/* Segmented role pill */}
+          {/* Segmented role pill with prominent bilingual labels */}
           <View
             style={[
               styles.segment,
@@ -297,20 +269,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             ]}
           >
             <SegmentTab
-              label={t('login.getServices')}
+              primaryLabel="সেবা গ্রহণ"
+              subLabel="Get Service"
               active={role === 'customer'}
               onPress={() => selectRole('customer')}
               theme={theme}
             />
             <SegmentTab
-              label={t('login.provideServices')}
+              primaryLabel="সেবা প্রদান"
+              subLabel="Provide Service"
               active={role === 'provider'}
               onPress={() => selectRole('provider')}
               theme={theme}
             />
           </View>
 
-          <Card style={{ padding: isShortScreen ? 16 : 20 }}>
+          <Card style={{ padding: isShortScreen ? 12 : isCompact ? 14 : 18 }}>
             {error ? (
               <View
                 style={[
@@ -393,63 +367,114 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                   { backgroundColor: theme.colors.border },
                 ]}
               />
-              {role === 'provider' ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('login.providerRegisterCta')}
-                    onPress={() => navigation.navigate('RegisterProvider')}
-                    hitSlop={8}
-                    style={styles.registerCta}
-                  >
-                    <Text
-                      style={[
-                        styles.registerCtaText,
-                        { color: theme.colors.primary },
-                      ]}
-                    >
-                      {t('login.providerRegisterCta')}
-                    </Text>
-                  </Pressable>
-                  <Text
-                    style={[
-                      styles.registerHelper,
-                      { color: theme.colors.textMuted },
-                    ]}
-                  >
-                    {t('login.providerRegisterHelper')}
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('login.customerRegisterCta')}
-                    onPress={() => navigation.navigate('RegisterCustomer')}
-                    hitSlop={8}
-                    style={styles.registerCta}
-                  >
-                    <Text
-                      style={[
-                        styles.registerCtaText,
-                        { color: theme.colors.primary },
-                      ]}
-                    >
-                      {t('login.customerRegisterCta')}
-                    </Text>
-                  </Pressable>
-                  <Text
-                    style={[
-                      styles.registerHelper,
-                      { color: theme.colors.textMuted },
-                    ]}
-                  >
-                    {t('login.customerRegisterHelper')}
-                  </Text>
-                </>
-              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  role === 'provider'
+                    ? t('login.providerRegisterCta')
+                    : t('login.customerRegisterCta')
+                }
+                onPress={() =>
+                  navigation.navigate('RegisterRoleConfirm', { role })
+                }
+                hitSlop={8}
+                style={styles.registerCta}
+              >
+                <Text
+                  style={[
+                    styles.registerCtaText,
+                    { color: theme.colors.primary },
+                  ]}
+                >
+                  {role === 'provider'
+                    ? t('login.providerRegisterCta')
+                    : t('login.customerRegisterCta')}
+                </Text>
+              </Pressable>
             </View>
           </Card>
+
+          {/* External Links Section */}
+          <View style={styles.externalLinksSection}>
+            <View style={styles.externalLinksRow}>
+              {/* 1. Website Link */}
+              <Pressable
+                onPress={() =>
+                  Linking.openURL('https://ghoreseba.com/').catch(() => {})
+                }
+                accessibilityRole="link"
+                accessibilityLabel="Visit website ghoreseba.com"
+                style={({ pressed }) => [
+                  styles.externalLinkCard,
+                  pressed && styles.linkCardPressed,
+                ]}
+              >
+                <Image
+                  source={globeIconAsset}
+                  style={styles.externalIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.externalLinkTitle} numberOfLines={1}>
+                  ভিজিট করুন:
+                </Text>
+                <Text style={styles.externalLinkSub} numberOfLines={1}>
+                  ghoreseba.com
+                </Text>
+              </Pressable>
+
+              {/* 2. Direct Call Button */}
+              <Pressable
+                onPress={() =>
+                  Linking.openURL('tel:01770712992').catch(() => {})
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Call helpline 01770712992"
+                style={({ pressed }) => [
+                  styles.externalLinkCard,
+                  pressed && styles.linkCardPressed,
+                ]}
+              >
+                <Image
+                  source={phoneIconAsset}
+                  style={styles.externalIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.externalLinkTitle} numberOfLines={1}>
+                  কল করুন:
+                </Text>
+                <Text style={styles.externalLinkSub} numberOfLines={1}>
+                  ২৪/৭ সেবা
+                </Text>
+              </Pressable>
+
+              {/* 3. Facebook Link */}
+              <Pressable
+                onPress={() =>
+                  Linking.openURL('https://www.facebook.com/ghoresebabd').catch(
+                    () => {},
+                  )
+                }
+                accessibilityRole="link"
+                accessibilityLabel="Visit Facebook page GhoreSeba"
+                style={({ pressed }) => [
+                  styles.externalLinkCard,
+                  pressed && styles.linkCardPressed,
+                ]}
+              >
+                <Image
+                  source={facebookIconAsset}
+                  style={styles.externalIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.externalLinkTitle} numberOfLines={1}>
+                  আমাদের ফেসবুক:
+                </Text>
+                <Text style={styles.externalLinkSub} numberOfLines={1}>
+                  @GhoreSeba
+                </Text>
+              </Pressable>
+            </View>
+          </View>
 
           <View style={styles.footerBlock}>
             <Text
@@ -498,14 +523,16 @@ function renderWelcomeHeading(t: (key: string) => string, accentColor: string) {
 }
 
 interface SegmentTabProps {
-  label: string;
+  primaryLabel: string;
+  subLabel?: string;
   active: boolean;
   onPress: () => void;
   theme: ReturnType<typeof useTheme>['theme'];
 }
 
 const SegmentTab: React.FC<SegmentTabProps> = ({
-  label,
+  primaryLabel,
+  subLabel,
   active,
   onPress,
   theme,
@@ -514,7 +541,7 @@ const SegmentTab: React.FC<SegmentTabProps> = ({
     onPress={onPress}
     accessibilityRole="tab"
     accessibilityState={{ selected: active }}
-    accessibilityLabel={label}
+    accessibilityLabel={`${primaryLabel} ${subLabel ?? ''}`}
     style={({ pressed }) => [
       styles.segmentTab,
       {
@@ -526,15 +553,30 @@ const SegmentTab: React.FC<SegmentTabProps> = ({
   >
     <Text
       style={[
-        styles.segmentText,
+        styles.segmentPrimaryText,
         {
           color: active ? theme.colors.textOnBrand : theme.colors.text,
         },
       ]}
       numberOfLines={1}
     >
-      {label}
+      {primaryLabel}
     </Text>
+    {subLabel ? (
+      <Text
+        style={[
+          styles.segmentSubText,
+          {
+            color: active
+              ? 'rgba(255, 255, 255, 0.9)'
+              : theme.colors.textMuted,
+          },
+        ]}
+        numberOfLines={1}
+      >
+        ({subLabel})
+      </Text>
+    ) : null}
   </Pressable>
 );
 
@@ -549,10 +591,6 @@ const styles = StyleSheet.create({
     // behaviour (see the ScrollView contentContainerStyle above).
     justifyContent: 'flex-start',
   },
-  accentLine: {
-    position: 'absolute',
-    height: 1,
-  },
 
   langRow: {
     alignItems: 'flex-end',
@@ -565,37 +603,42 @@ const styles = StyleSheet.create({
   },
 
   welcomeHeading: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     textAlign: 'center',
-    marginBottom: 6,
+    marginBottom: 2,
   },
   selectPrompt: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12.5,
+    fontWeight: '700',
     textAlign: 'center',
-    marginBottom: 16,
-    opacity: 0.85,
+    marginBottom: 10,
+    lineHeight: 18,
   },
 
   segment: {
     flexDirection: 'row',
     borderWidth: 1,
-    padding: 4,
-    marginBottom: 18,
+    padding: 3,
+    marginBottom: 12,
   },
   segmentTab: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 40,
   },
-  segmentText: {
+  segmentPrimaryText: {
     fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
+  },
+  segmentSubText: {
+    fontSize: 10,
+    fontWeight: '500',
+    marginTop: 1,
   },
   errorBanner: {
     paddingHorizontal: 12,
@@ -609,7 +652,7 @@ const styles = StyleSheet.create({
 
   footerBlock: {
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 12,
   },
   footerBrand: {
     fontSize: 11,
@@ -618,28 +661,68 @@ const styles = StyleSheet.create({
   },
 
   registerBlock: {
-    marginTop: 16,
+    marginTop: 10,
     alignItems: 'center',
   },
   divider: {
     alignSelf: 'stretch',
     height: StyleSheet.hairlineWidth,
-    marginBottom: 12,
+    marginBottom: 8,
     opacity: 0.6,
   },
   registerCta: {
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   registerCtaText: {
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
-  registerHelper: {
-    fontSize: 11,
-    lineHeight: 16,
+  externalLinksSection: {
+    marginTop: 12,
+    marginBottom: 2,
+    alignItems: 'center',
+    width: '100%',
+  },
+  externalLinksRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  externalLinkCard: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: '#EB1C66', // Matches "সেবা গ্রহণ" background exactly
+    backgroundColor: '#FFFFFF',
+    minHeight: 72,
+  },
+  linkCardPressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.98 }],
+  },
+  externalIcon: {
+    width: 22,
+    height: 22,
+    marginBottom: 4,
+  },
+  externalLinkTitle: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#EB1C66', // Rose pink (same as "সেবা গ্রহণ" background)
     textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 8,
+    marginBottom: 2,
+  },
+  externalLinkSub: {
+    fontSize: 9.5,
+    fontWeight: '500',
+    color: '#7A2A3E',
+    textAlign: 'center',
   },
 });

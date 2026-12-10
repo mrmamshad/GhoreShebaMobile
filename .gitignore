@@ -107,3 +107,8 @@ releases/
 .playwright-mcp/
 tmp_*
 amp
+
+# Agent memory
+.agents/
+PROJECT_MEMORY.md
+

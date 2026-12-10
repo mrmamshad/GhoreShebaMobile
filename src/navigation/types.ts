@@ -2,6 +2,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
   Login: undefined;
+  RegisterRoleConfirm: { role: 'customer' | 'provider' };
   RegisterProvider: undefined;
   /**
    * Service Seeker (customer) self-registration. Unlike `RegisterProvider`
@@ -27,6 +28,7 @@ export type CustomerDashboardStackParamList = {
   DashboardHome: undefined;
   AboutUs: undefined;
   RateUs: undefined;
+  Notifications: undefined;
 };
 
 export type CustomerBrowseStackParamList = {
@@ -44,6 +46,7 @@ export type CustomerOrdersStackParamList = {
     providerId: number;
     providerName?: string;
     serviceRequestId?: number;
+    avatarUrl?: string | null;
   };
   // Dedicated review screen so the on-screen keyboard doesn't cover
   // the Comment field on Android (which is what the old inline
@@ -71,6 +74,7 @@ export type ProviderTodayStackParamList = {
   Today: undefined;
   TaskDetail: { requestId: number };
   CompleteTask: { requestId: number };
+  Notifications: undefined;
 };
 
 export type ProviderJobsStackParamList = {
@@ -89,6 +93,7 @@ export type ProviderScheduleStackParamList = {
 
 export type ProviderProfileStackParamList = {
   ProviderProfile: undefined;
+  MyIdCard: undefined;
   EditProfile: undefined;
   Settings: undefined;
   ChangePassword: undefined;

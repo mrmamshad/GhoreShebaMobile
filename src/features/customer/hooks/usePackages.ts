@@ -41,6 +41,10 @@ export const useMyRequest = (id: number | null) =>
     queryKey: customerQueryKeys.request(id ?? 0),
     queryFn: () => customerApi.getRequest(id as number),
     enabled: id !== null,
+    refetchInterval: query => {
+      const status = query.state.data?.status;
+      return status === 'active' || status === 'assigned' ? 10000 : false;
+    },
   });
 
 export const useProviderProfile = (

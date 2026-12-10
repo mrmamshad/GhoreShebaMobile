@@ -47,6 +47,26 @@ export const PROVIDER_REGISTRATION_TYPES: readonly RegistrationTypeOption[] = [
     value: 'rehab_movement_specialist',
     labelKey: 'providerRegisterTypes.rehab_movement_specialist',
   },
+  {
+    value: 'medical_doctor',
+    labelKey: 'providerRegisterTypes.medical_doctor',
+  },
+  {
+    value: 'helping_hands',
+    labelKey: 'providerRegisterTypes.helping_hands',
+  },
+  {
+    value: 'caretaker',
+    labelKey: 'providerRegisterTypes.caretaker',
+  },
+  {
+    value: 'tour_guide_foreign_visitors',
+    labelKey: 'providerRegisterTypes.tour_guide_foreign_visitors',
+  },
+  {
+    value: 'tutor',
+    labelKey: 'providerRegisterTypes.tutor',
+  },
   { value: 'others', labelKey: 'providerRegisterTypes.others' },
 ] as const;
 

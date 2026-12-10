@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,9 +12,13 @@ import {
 } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 
+import { formatProviderLocation } from '@api';
+import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
 import {
   Card,
+  DigitalIdCard,
   EmptyState,
   ErrorState,
   LoadingSpinner,
@@ -21,7 +26,7 @@ import {
 } from '@shared/components';
 import { getApiErrorMessage } from '@shared/api';
 import { useTheme } from '@shared/theme';
-import { resolveStorageUrl } from '@shared/lib';
+import { resolveStorageUrl, getAvatarPath } from '@shared/lib';
 import { useProviderProfile } from '@features/customer/hooks';
 import type { ProviderWorkHistoryItem } from '@features/customer/api';
 import {
@@ -71,11 +76,14 @@ interface AvatarProps {
 const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 72 }) => {
   const { theme } = useTheme();
   const initials = useMemo(() => initialsOf(name), [name]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const resolvedUri = useMemo(() => resolveStorageUrl(uri), [uri]);
 
-  if (uri) {
+  if (resolvedUri && !loadFailed) {
     return (
       <Image
-        source={{ uri: resolveStorageUrl(uri) ?? undefined }}
+        source={{ uri: resolvedUri }}
+        onError={() => setLoadFailed(true)}
         style={{
           width: size,
           height: size,
@@ -190,8 +198,10 @@ const ReviewRow: React.FC<{ item: Review }> = ({ item }) => {
 
 export const ProviderProfileScreen: React.FC = () => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const route = useRoute<Route>();
   const { providerId, serviceRequestId } = route.params;
+  const [idCardOpen, setIdCardOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useProviderProfile(
     providerId,
@@ -201,6 +211,11 @@ export const ProviderProfileScreen: React.FC = () => {
   const { data: reviewsPage } = useProviderReviews(providerId, {
     per_page: 10,
   });
+
+  const avatarPath = useMemo(
+    () => getAvatarPath(data) || route.params.avatarUrl || null,
+    [data, route.params.avatarUrl],
+  );
 
   if (isLoading) return <LoadingSpinner />;
 
@@ -229,10 +244,23 @@ export const ProviderProfileScreen: React.FC = () => {
       >
         {/* Hero card */}
         <Card style={styles.hero}>
-          <Avatar name={data.name} uri={data.avatar} />
+          <Avatar name={data.name} uri={avatarPath} />
           <Text style={[styles.name, { color: theme.colors.text }]}>
             {data.name}
           </Text>
+          {formatProviderLocation(data) ? (
+            <Text
+              style={{
+                fontSize: 13,
+                color: theme.colors.textMuted,
+                marginTop: 4,
+                textAlign: 'center',
+              }}
+              numberOfLines={2}
+            >
+              📍 {formatProviderLocation(data)}
+            </Text>
+          ) : null}
           <View
             style={[
               styles.rolePill,
@@ -242,7 +270,9 @@ export const ProviderProfileScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.roleText, { color: theme.colors.primary }]}>
-              {titleCase(data.primary_registration_type ?? data.role)}
+              {data.provider_type === 'partner'
+                ? 'Service Partner'
+                : 'Service Provider'}
             </Text>
           </View>
           <Text style={[styles.memberSince, { color: theme.colors.textMuted }]}>
@@ -252,6 +282,76 @@ export const ProviderProfileScreen: React.FC = () => {
             <ReviewSummaryBadge summary={reviewSummary} />
           </View>
         </Card>
+
+        {/* Services list */}
+        {(() => {
+          const list = (
+            data.registration_types && data.registration_types.length > 0
+              ? data.registration_types
+              : [data.primary_registration_type ?? data.role]
+          ).filter((k): k is string => Boolean(k));
+          if (list.length === 0) return null;
+          return (
+            <Card>
+              <Text
+                style={[styles.sectionLabel, { color: theme.colors.textMuted }]}
+              >
+                SERVICES ({list.length})
+              </Text>
+              {list.map((typeKey, idx) => {
+                const match = PROVIDER_REGISTRATION_TYPES.find(
+                  opt => opt.value === typeKey,
+                );
+                const label = match ? t(match.labelKey) : titleCase(typeKey);
+                return (
+                  <View
+                    key={typeKey}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingVertical: 10,
+                      gap: 10,
+                      borderBottomWidth:
+                        idx < list.length - 1 ? StyleSheet.hairlineWidth : 0,
+                      borderBottomColor: theme.colors.border,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: theme.colors.primary + '16',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: theme.colors.primary,
+                        }}
+                      >
+                        ✓
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 14,
+                        fontWeight: '500',
+                        color: theme.colors.text,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                );
+              })}
+            </Card>
+          );
+        })()}
 
         {/* Stats grid */}
         <Card style={styles.statsCard}>
@@ -263,6 +363,48 @@ export const ProviderProfileScreen: React.FC = () => {
             ]}
           />
           <Stat label="Active" value={data.stats.total_active} />
+        </Card>
+
+        {/* Official ID Card viewer */}
+        <Card>
+          <Pressable
+            onPress={() => setIdCardOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="View Service Provider ID Card"
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: 4,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View>
+              <Text
+                style={[styles.sectionLabel, { color: theme.colors.textMuted, marginBottom: 2 }]}
+              >
+                EMPLOYEE ID
+              </Text>
+              <Text
+                style={{
+                  fontSize: 15,
+                  fontWeight: '700',
+                  color: theme.colors.text,
+                }}
+              >
+                {data.employee_id || `SP-${data.id}`}
+              </Text>
+            </View>
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '700',
+                color: theme.colors.primary,
+              }}
+            >
+              View ID ›
+            </Text>
+          </Pressable>
         </Card>
 
         {/* Contact */}
@@ -336,6 +478,67 @@ export const ProviderProfileScreen: React.FC = () => {
           )}
         </Card>
       </ScrollView>
+
+      <Modal
+        visible={idCardOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIdCardOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            justifyContent: 'center',
+            paddingVertical: 28,
+          }}
+        >
+          <ScrollView
+            contentContainerStyle={{
+              alignItems: 'center',
+              paddingHorizontal: 16,
+              paddingBottom: 24,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            <DigitalIdCard
+              name={data.name}
+              roleTitle={
+                data.provider_type === 'partner'
+                  ? 'Service Partner'
+                  : 'Service Provider'
+              }
+              employeeId={data.employee_id || `SP-${data.id}`}
+              bloodGroup={data.blood_group}
+              joiningDate={data.date_of_joining}
+              photoUri={resolveStorageUrl(avatarPath)}
+              hideBloodGroup={data.provider_type === 'partner'}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setIdCardOpen(false)}
+              style={({ pressed }) => ({
+                marginTop: 18,
+                backgroundColor: '#FFFFFF',
+                paddingHorizontal: 28,
+                paddingVertical: 11,
+                borderRadius: 999,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Text
+                style={{
+                  color: '#111827',
+                  fontWeight: '700',
+                  fontSize: 14,
+                }}
+              >
+                Close
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </Modal>
     </Screen>
   );
 };

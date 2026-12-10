@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useRef } from 'react';
+import { Alert, Platform } from 'react-native';
 import {
   DefaultTheme as NavLightTheme,
   NavigationContainer,
@@ -12,8 +13,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { WhatsAppFab } from '@components/common';
 import { useAuth } from '@features/auth';
 import { TermsConditionsModal } from '@features/auth/components';
+import { customerQueryKeys } from '@features/customer/hooks';
 import { providerQueryKeys } from '@features/provider/hooks';
-import { SplashScreen } from '@screens/SplashScreen';
+import { notificationQueryKeys } from '@features/notifications';
 import { useFcmRegistration } from '@shared/hooks';
 import { useTheme } from '@shared/theme';
 
@@ -29,53 +31,139 @@ interface AppRoutesProps {
 }
 
 const AppRoutes: React.FC<AppRoutesProps> = ({ navigationRef }) => {
-  const { isAuthenticated, isLoading, userKind } = useAuth();
+  const { user, isAuthenticated, isLoading, userKind } = useAuth();
 
-  // Only wire FCM for providers — customers don't receive push traffic
-  // today. The hook itself no-ops when `enabled=false`.
-  const isProvider = isAuthenticated && userKind === 'provider';
+  // Wire FCM for BOTH providers/partners and customers so assignment
+  // notifications reach both ends of a booking.
+  const fcmRole =
+    isAuthenticated && (userKind === 'provider' || userKind === 'customer')
+      ? userKind
+      : null;
 
   const qc = useQueryClient();
 
-  const onNotificationTap = useCallback(
+  const navigateFromPush = useCallback(
     (msg: { data?: Record<string, string | object> | undefined }) => {
-      // Deep-link: an admin push about a new assignment should land the
-      // provider on the Today tab where the Accept/Reject card is one
-      // tap away. The payload's `type` tells us the intent.
-      const dataType = (msg.data as Record<string, string> | undefined)?.type;
-      if (!navigationRef.current?.isReady()) return;
-      if (dataType === 'assignment.pending') {
-        // Invalidate ALL provider task caches (today / jobs list /
-        // schedule / individual task detail) so the screen the user
-        // lands on shows the new assignment immediately instead of
-        // stale data from before the push arrived. Without this the
-        // provider had to pull-to-refresh manually after tapping the
-        // notification.
-        qc.invalidateQueries({ queryKey: providerQueryKeys.all });
+      const data = msg.data as Record<string, string> | undefined;
+      const dataType = data?.type;
+      const rawRequestId = Number(data?.service_request_id);
+      const requestId =
+        Number.isFinite(rawRequestId) && rawRequestId > 0 ? rawRequestId : null;
 
+      if (
+        dataType === 'assignment.pending' ||
+        dataType === 'assignment.assigned'
+      ) {
+        qc.invalidateQueries({ queryKey: providerQueryKeys.all });
+        if (!navigationRef.current?.isReady()) return;
+
+        if (dataType === 'assignment.assigned' && requestId) {
+          navigationRef.current.navigate('Provider', {
+            screen: 'TodayTab',
+            params: {
+              screen: 'TaskDetail',
+              params: { requestId },
+            },
+          } as never);
+        } else {
+          navigationRef.current.navigate('Provider', {
+            screen: 'TodayTab',
+          } as never);
+        }
+        return;
+      }
+
+      if (dataType === 'order.assigned' || dataType === 'order.accepted') {
+        qc.invalidateQueries({ queryKey: customerQueryKeys.all });
+        if (!navigationRef.current?.isReady()) return;
+
+        if (requestId) {
+          navigationRef.current.navigate('Customer', {
+            screen: 'OrdersTab',
+            params: {
+              screen: 'OrderDetail',
+              params: { requestId },
+            },
+          } as never);
+        } else {
+          navigationRef.current.navigate('Customer', {
+            screen: 'OrdersTab',
+          } as never);
+        }
+        return;
+      }
+
+      // Admin broadcast / generic system notification: open the in-app
+      // Notification Centre for the active role.
+      if (!navigationRef.current?.isReady()) return;
+
+      if (fcmRole === 'provider') {
         navigationRef.current.navigate('Provider', {
           screen: 'TodayTab',
+          params: { screen: 'Notifications' },
+        } as never);
+      } else if (fcmRole === 'customer') {
+        navigationRef.current.navigate('Customer', {
+          screen: 'DashboardTab',
+          params: { screen: 'Notifications' },
         } as never);
       }
     },
-    [navigationRef, qc],
+    [navigationRef, qc, fcmRole],
   );
 
-  // Foreground push (app already open) also carries `type` so we can
-  // invalidate the same caches — that way the provider sees the new
-  // job appear in-place, without needing to tap the OS-level banner.
-  const onForegroundPush = useCallback(
+  const onNotificationTap = useCallback(
     (msg: { data?: Record<string, string | object> | undefined }) => {
+      navigateFromPush(msg);
+    },
+    [navigateFromPush],
+  );
+
+  // Foreground push (app already open): invalidate relevant caches immediately
+  // and surface an in-app alert so the user doesn't miss the assignment update.
+  const onForegroundPush = useCallback(
+    (msg: {
+      notification?: { title?: string; body?: string };
+      data?: Record<string, string | object> | undefined;
+    }) => {
       const dataType = (msg.data as Record<string, string> | undefined)?.type;
-      if (dataType === 'assignment.pending') {
+      if (
+        dataType === 'assignment.pending' ||
+        dataType === 'assignment.assigned'
+      ) {
         qc.invalidateQueries({ queryKey: providerQueryKeys.all });
+      } else if (
+        dataType === 'order.assigned' ||
+        dataType === 'order.accepted'
+      ) {
+        qc.invalidateQueries({ queryKey: customerQueryKeys.all });
+      }
+
+      // Any push may also have created an inbox row — refresh the bell
+      // badge and the Notification Centre list in the foreground.
+      qc.invalidateQueries({ queryKey: notificationQueryKeys.all });
+
+      // On Android, setupFcmHandlers already posts a real heads-up system
+      // notification (with sound & tray item) via NotificationSoundModule.
+      // Keep the JS Alert fallback only for non-Android platforms (e.g. iOS).
+      if (Platform.OS !== 'android') {
+        const title = msg.notification?.title;
+        const body = msg.notification?.body;
+        if (title || body) {
+          Alert.alert(title || 'Ghore Seba', body || '', [
+            { text: 'বন্ধ করুন', style: 'cancel' },
+            { text: 'দেখুন', onPress: () => navigateFromPush(msg) },
+          ]);
+        }
       }
     },
-    [qc],
+    [navigateFromPush, qc],
   );
 
   useFcmRegistration({
-    enabled: isProvider,
+    enabled: Boolean(fcmRole),
+    role: fcmRole,
+    userId: user?.id ?? null,
     handlers: {
       onNotificationTap,
       onForeground: onForegroundPush,
@@ -83,7 +171,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ navigationRef }) => {
   });
 
   if (isLoading) {
-    return <SplashScreen />;
+    return null;
   }
 
   return (

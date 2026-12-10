@@ -12,6 +12,7 @@ import { authApi } from '@api';
 import type { LoginResponse, User, UserKind } from '@api';
 import { env } from '@app-config';
 import { sessionEvents, tokenStorage } from '@shared/api';
+import { clearFcmTokenRegistration } from '../../../services/notifications';
 
 import {
   clearPendingAcceptance,
@@ -253,6 +254,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setPendingTerms(null);
       setTermsText(null);
       persistKind(null);
+      clearFcmTokenRegistration(null).catch(() => {});
     });
 
     return unsubscribe;
@@ -362,6 +364,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const logout = useCallback(async () => {
     const kind = userKind ?? 'staff';
     try {
+      await clearFcmTokenRegistration(
+        kind === 'customer' || kind === 'provider' ? kind : null,
+      );
       await authApi.logout(kind);
     } catch {
       // Local logout should always succeed.

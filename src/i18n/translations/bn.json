@@ -6,12 +6,8 @@
     "chooseLanguage": "আপনার ভাষা নির্বাচন করুন"
   },
   "brand": {
-    "name": "ঘরে সেবা",
     "tagline": "— যত্ন হৃদয় দিয়ে —",
     "footer": "ঢাকা · ২০২৬"
-  },
-  "splash": {
-    "loading": "আপনার সেবা প্রস্তুত করা হচ্ছে…"
   },
   "login": {
     "welcome": "ঘরে সেবায় স্বাগতম।",
@@ -106,6 +102,11 @@
     "plumber": "প্লাম্বার",
     "electric_work": "ইলেকট্রিক ওয়ার্ক",
     "rehab_movement_specialist": "রিহ্যাব ও মুভমেন্ট স্পেশালিস্ট",
+    "medical_doctor": "মেডিকেল ডক্টর",
+    "helping_hands": "হেল্পিং হ্যান্ডস",
+    "caretaker": "কেয়ারটেকার",
+    "tour_guide_foreign_visitors": "বিদেশি ভ্রমণকারীদের ট্যুর গাইড",
+    "tutor": "টিউটর",
     "others": "অন্যান্য"
   },
   "register": {
@@ -125,6 +126,13 @@
     "basic": {
       "title": "মৌলিক তথ্য",
       "helper": "আপনার পরিচয় দিন। এই তথ্যগুলি গ্রাহক ও অ্যাডমিন আপনার প্রোফাইলে দেখতে পাবেন।",
+      "providerType": "অ্যাকাউন্টের ধরন",
+      "providerTypeProvider": "সার্ভিস প্রোভাইডার",
+      "providerTypeProviderSub": "ব্যক্তিগত সেবাদাতা বা স্টাফ",
+      "providerTypePartner": "সার্ভিস পার্টনার",
+      "providerTypePartnerSub": "প্রতিষ্ঠান বা এজেন্সি",
+      "partnerName": "প্রতিষ্ঠান / পার্টনারের নাম",
+      "partnerNamePlaceholder": "যেমন: কেয়ারপ্লাস নার্সিং হোম",
       "fullName": "পূর্ণ নাম",
       "fullNamePlaceholder": "যেমন: আয়েশা রহমান",
       "email": "ইমেইল",
@@ -141,12 +149,24 @@
       "genderOther": "অন্যান্য",
       "dob": "জন্ম তারিখ",
       "dobPlaceholder": "দিন/মাস/বছর",
+      "bloodGroup": "রক্তের গ্রুপ (ঐচ্ছিক)",
       "registrationType": "রেজিস্ট্রেশন টাইপ",
       "registrationTypePlaceholder": "একটি সেবা ক্যাটাগরি নির্বাচন করুন"
     },
     "contact": {
       "title": "যোগাযোগ ও ঠিকানা",
       "helper": "আপনার বসবাসের ঠিকানা এবং জরুরি যোগাযোগের ব্যক্তির তথ্য।",
+      "division": "বিভাগ",
+      "district": "জেলা",
+      "upazila": "থানা / উপজেলা",
+      "locationArea": "বিভাগ, জেলা, থানা",
+      "selectDivision": "বিভাগ নির্বাচন করুন",
+      "selectDistrict": "জেলা নির্বাচন করুন",
+      "selectUpazila": "থানা / উপজেলা নির্বাচন করুন",
+      "selectDivisionFirst": "আগে বিভাগ নির্বাচন করুন",
+      "selectDistrictFirst": "আগে জেলা নির্বাচন করুন",
+      "searchLocation": "এলাকা খুঁজুন...",
+      "noLocationsFound": "কোনো এলাকা পাওয়া যায়নি",
       "addressLine1": "ঠিকানা লাইন ১",
       "addressLine1Placeholder": "বাড়ি / রোড / ব্লক",
       "addressLine2": "ঠিকানা লাইন ২",
@@ -158,7 +178,12 @@
       "emergencyRelationship": "সম্পর্ক",
       "emergencyRelationshipPlaceholder": "যেমন: বাবা, স্ত্রী",
       "emergencyPhone": "জরুরি যোগাযোগের ফোন",
-      "emergencyPhonePlaceholder": "ফোন নম্বর"
+      "emergencyPhonePlaceholder": "ফোন নম্বর",
+      "partnerContactName": "যোগাযোগকারীর নাম",
+      "partnerContactNamePlaceholder": "দায়িত্বপ্রাপ্ত ব্যক্তির নাম",
+      "partnerContactRole": "পদবি / ভূমিকা",
+      "partnerContactRolePlaceholder": "যেমন: ম্যানেজার, পরিচালক",
+      "partnerContactPhone": "যোগাযোগকারীর ফোন"
     },
     "documents": {
       "title": "ভেরিফিকেশন ডকুমেন্ট",

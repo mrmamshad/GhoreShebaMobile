@@ -81,12 +81,22 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.ghoresebamobile"
+    def localProps = new Properties()
+    def localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        localProps.load(new FileInputStream(localPropsFile))
+    }
+    def mapsApiKey = localProps.getProperty("GOOGLE_MAPS_API_KEY") ?: project.findProperty('GOOGLE_MAPS_API_KEY') ?: System.getenv('GOOGLE_MAPS_API_KEY') ?: ""
+
     defaultConfig {
         applicationId "com.ghoresebamobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 29
-        versionName "1.18.4"
+        versionCode 34
+        versionName "1.18.8"
+        manifestPlaceholders = [
+            googleMapsApiKey: mapsApiKey
+        ]
     }
     // Load release signing credentials from an untracked properties file so
     // secrets never land in git. See android/keystore.properties (listed in

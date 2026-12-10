@@ -344,6 +344,31 @@ export const RegisterCustomerScreen: React.FC<Props> = ({ navigation }) => {
             {t('customerRegister.subtitle')}
           </Text>
 
+          {/* Quick switch to Provider registration */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.replace('RegisterProvider')}
+            style={[
+              styles.switchRoleBanner,
+              {
+                backgroundColor: `${theme.colors.primary}10`,
+                borderColor: `${theme.colors.primary}30`,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.switchRoleText,
+                { color: theme.colors.primary },
+              ]}
+            >
+              সেবা প্রদানকারী (Provider) হিসেবে যুক্ত হতে চান?{' '}
+              <Text style={{ fontWeight: '700', textDecorationLine: 'underline' }}>
+                এখানে ট্যাপ করুন →
+              </Text>
+            </Text>
+          </Pressable>
+
           <Card style={styles.card}>
             {error ? (
               <View
@@ -643,6 +668,19 @@ const styles = StyleSheet.create({
   genderText: {
     fontSize: 13,
     letterSpacing: 0.2,
+  },
+  switchRoleBanner: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchRoleText: {
+    fontSize: 12,
+    textAlign: 'center',
   },
   card: { padding: 20 },
   errorBanner: { padding: 12, marginBottom: 12 },

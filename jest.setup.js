@@ -95,3 +95,47 @@ jest.mock('react-native-share', () => ({
   __esModule: true,
   default: jest.fn(() => Promise.resolve({ success: true })),
 }));
+
+// react-native-geolocation-service and react-native-maps touch native modules
+// on load. Stub them cleanly for Jest environment.
+jest.mock('react-native-geolocation-service', () => ({
+  __esModule: true,
+  default: {
+    requestAuthorization: jest.fn(() => Promise.resolve('granted')),
+    getCurrentPosition: jest.fn(cb =>
+      cb({
+        coords: {
+          latitude: 23.8103,
+          longitude: 90.4125,
+          accuracy: 10,
+          altitude: 0,
+          heading: 0,
+          speed: 0,
+        },
+        timestamp: Date.now(),
+      }),
+    ),
+    watchPosition: jest.fn(() => 1),
+    clearWatch: jest.fn(),
+    stopObserving: jest.fn(),
+  },
+}));
+
+jest.mock('react-native-maps', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MockMapView = React.forwardRef((props, ref) =>
+    React.createElement(View, { testID: 'MapView', ...props, ref }, props.children),
+  );
+  const MockMarker = (props) =>
+    React.createElement(View, { testID: 'MapMarker', ...props }, props.children);
+  const MockPolyline = (props) =>
+    React.createElement(View, { testID: 'MapPolyline', ...props }, props.children);
+  return {
+    __esModule: true,
+    default: MockMapView,
+    Marker: MockMarker,
+    Polyline: MockPolyline,
+    PROVIDER_GOOGLE: 'google',
+  };
+});

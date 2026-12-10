@@ -8,7 +8,7 @@ import { useTheme } from '@shared/theme';
 import { DateOfBirthField } from '../../components/DateOfBirthField';
 import { RegistrationTypeField } from '../../components/RegistrationTypeField';
 
-import type { Gender, RegistrationFormState } from './types';
+import type { Gender, ProviderType, RegistrationFormState } from './types';
 
 interface Props {
   form: RegistrationFormState;
@@ -32,6 +32,23 @@ export const BasicInfoStep: React.FC<Props> = ({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
+  const providerTypes: {
+    key: ProviderType;
+    label: string;
+    subtitle: string;
+  }[] = [
+    {
+      key: 'provider',
+      label: t('register.basic.providerTypeProvider'),
+      subtitle: t('register.basic.providerTypeProviderSub'),
+    },
+    {
+      key: 'partner',
+      label: t('register.basic.providerTypePartner'),
+      subtitle: t('register.basic.providerTypePartnerSub'),
+    },
+  ];
+
   // male/female only — no "other" (product requirement, mirrors the
   // customer registration gender options).
   const genders: { key: Gender; label: string }[] = [
@@ -39,17 +56,91 @@ export const BasicInfoStep: React.FC<Props> = ({
     { key: 'female', label: t('register.basic.genderFemale') },
   ];
 
+  const isPartner = form.providerType === 'partner';
+
   return (
     <View>
       <Text style={[styles.helper, { color: theme.colors.textMuted }]}>
         {t('register.basic.helper')}
       </Text>
 
+      {/* Account type — Service Provider (individual) vs Service Partner (organisation) */}
+      <Text style={[styles.groupLabel, { color: theme.colors.textMuted }]}>
+        {t('register.basic.providerType')}
+      </Text>
+      <View style={styles.typeRow}>
+        {providerTypes.map(option => {
+          const active = form.providerType === option.key;
+          return (
+            <Pressable
+              key={option.key}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange('providerType', option.key)}
+              style={({ pressed }) => [
+                styles.typeCard,
+                {
+                  borderRadius: theme.radius.md,
+                  borderColor: active
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                  backgroundColor: active
+                    ? theme.colors.primary
+                    : theme.colors.surface,
+                  opacity: pressed ? 0.9 : 1,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.typeTitle,
+                  {
+                    color: active
+                      ? theme.colors.textOnBrand
+                      : theme.colors.text,
+                  },
+                ]}
+              >
+                {option.label}
+              </Text>
+              <Text
+                style={[
+                  styles.typeSubtitle,
+                  {
+                    color: active
+                      ? theme.colors.textOnBrand
+                      : theme.colors.textMuted,
+                    opacity: active ? 0.9 : 1,
+                  },
+                ]}
+              >
+                {option.subtitle}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {fieldErrors.provider_type ? (
+        <Text style={[styles.fieldError, { color: theme.colors.danger }]}>
+          {fieldErrors.provider_type}
+        </Text>
+      ) : null}
+
+      <View style={{ height: 14 }} />
+
       <Input
-        label={t('register.basic.fullName')}
+        label={
+          isPartner
+            ? t('register.basic.partnerName')
+            : t('register.basic.fullName')
+        }
         value={form.name}
         onChangeText={value => onChange('name', value)}
-        placeholder={t('register.basic.fullNamePlaceholder')}
+        placeholder={
+          isPartner
+            ? t('register.basic.partnerNamePlaceholder')
+            : t('register.basic.fullNamePlaceholder')
+        }
         autoCapitalize="words"
         autoComplete="name"
         textContentType="name"
@@ -116,68 +207,117 @@ export const BasicInfoStep: React.FC<Props> = ({
         textContentType="newPassword"
       />
 
-      {/* Gender — segmented pill because there are only three fixed
-          options and a native picker would feel over-engineered here. */}
-      <Text style={[styles.groupLabel, { color: theme.colors.textMuted }]}>
-        {t('register.basic.gender')}
-      </Text>
-      <View style={styles.genderRow}>
-        {genders.map(option => {
-          const active = form.gender === option.key;
-          return (
-            <Pressable
-              key={option.key}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              onPress={() => onChange('gender', option.key)}
-              style={({ pressed }) => [
-                styles.genderPill,
-                {
-                  borderRadius: theme.radius.pill,
-                  borderColor: active
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                  backgroundColor: active
-                    ? theme.colors.primary
-                    : 'transparent',
-                  opacity: pressed ? 0.9 : 1,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.genderText,
-                  {
-                    color: active
-                      ? theme.colors.textOnBrand
-                      : theme.colors.text,
-                    fontWeight: active ? '700' : '500',
-                  },
-                ]}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {!isPartner ? (
+        <>
+          {/* Gender — segmented pill because there are only two fixed
+              options and a native picker would feel over-engineered here. */}
+          <Text style={[styles.groupLabel, { color: theme.colors.textMuted }]}>
+            {t('register.basic.gender')}
+          </Text>
+          <View style={styles.genderRow}>
+            {genders.map(option => {
+              const active = form.gender === option.key;
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => onChange('gender', option.key)}
+                  style={({ pressed }) => [
+                    styles.genderPill,
+                    {
+                      borderRadius: theme.radius.pill,
+                      borderColor: active
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                      backgroundColor: active
+                        ? theme.colors.primary
+                        : 'transparent',
+                      opacity: pressed ? 0.9 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.genderText,
+                      {
+                        color: active
+                          ? theme.colors.textOnBrand
+                          : theme.colors.text,
+                        fontWeight: active ? '700' : '500',
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
-      <View style={{ height: 12 }} />
+          <View style={{ height: 12 }} />
 
-      {/*
-        DOB is captured via a dedicated DateOfBirthField that wraps the
-        native OS date picker. Value on the wire stays ISO
-        `YYYY-MM-DD` (Laravel `date` cast), but the trigger button
-        renders `DD/MM/YYYY` for readability — matches the Bangladeshi
-        convention seen everywhere from NID cards to admin forms.
-      */}
-      <DateOfBirthField
-        label={t('register.basic.dob')}
-        value={form.dateOfBirth}
-        onChange={value => onChange('dateOfBirth', value)}
-        placeholder={t('register.basic.dobPlaceholder')}
-        error={fieldErrors.date_of_birth}
-      />
+          {/*
+            DOB is captured via a dedicated DateOfBirthField that wraps the
+            native OS date picker. Value on the wire stays ISO
+            `YYYY-MM-DD` (Laravel `date` cast), but the trigger button
+            renders `DD/MM/YYYY` for readability — matches the Bangladeshi
+            convention seen everywhere from NID cards to admin forms.
+          */}
+          <DateOfBirthField
+            label={t('register.basic.dob')}
+            value={form.dateOfBirth}
+            onChange={value => onChange('dateOfBirth', value)}
+            placeholder={t('register.basic.dobPlaceholder')}
+            error={fieldErrors.date_of_birth}
+          />
+
+          <Text style={[styles.groupLabel, { color: theme.colors.text }]}>
+            {t('register.basic.bloodGroup')}
+          </Text>
+          <View style={styles.genderRow}>
+            {(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const).map(
+              bg => {
+                const selected = form.bloodGroup === bg;
+                return (
+                  <Pressable
+                    key={bg}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => onChange('bloodGroup', selected ? '' : bg)}
+                    style={[
+                      styles.genderPill,
+                      {
+                        borderRadius: theme.radius.pill,
+                        borderColor: selected
+                          ? theme.colors.primary
+                          : theme.colors.border,
+                        backgroundColor: selected
+                          ? theme.colors.primary + '15'
+                          : theme.colors.surface,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.genderText,
+                        {
+                          color: selected
+                            ? theme.colors.primary
+                            : theme.colors.text,
+                          fontWeight: selected ? '600' : '400',
+                        },
+                      ]}
+                    >
+                      {bg}
+                    </Text>
+                  </Pressable>
+                );
+              },
+            )}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 };
@@ -208,5 +348,28 @@ const styles = StyleSheet.create({
   genderText: {
     fontSize: 13,
     letterSpacing: 0.2,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  typeCard: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+  },
+  typeTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  typeSubtitle: {
+    fontSize: 11.5,
+    lineHeight: 15,
+  },
+  fieldError: {
+    fontSize: 12,
+    marginTop: 6,
   },
 });

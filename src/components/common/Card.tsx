@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
 
 import { useTheme } from '@shared/theme';
 
@@ -7,7 +7,7 @@ interface CardProps extends ViewProps {
   elevation?: 'none' | 'sm' | 'md' | 'lg';
   padded?: boolean;
   bordered?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }
 

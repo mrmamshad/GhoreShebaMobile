@@ -10,9 +10,6 @@
     "tagline": "— Care with Heart —",
     "footer": "DHAKA · EST. 2026"
   },
-  "splash": {
-    "loading": "Preparing your care journey…"
-  },
   "login": {
     "welcome": "Welcome to Ghore Seba.",
     "selectPrompt": "Sign in to your account type:",
@@ -106,6 +103,11 @@
     "plumber": "Plumber",
     "electric_work": "Electric Work",
     "rehab_movement_specialist": "Rehab and Movement Specialist",
+    "medical_doctor": "Medical Doctor",
+    "helping_hands": "Helping Hands",
+    "caretaker": "Caretaker",
+    "tour_guide_foreign_visitors": "Tour Guide for Foreign Visitors",
+    "tutor": "Tutor",
     "others": "Others"
   },
   "register": {
@@ -125,6 +127,13 @@
     "basic": {
       "title": "Basic information",
       "helper": "Tell us who you are. This is what customers and admins will see on your profile.",
+      "providerType": "Account type",
+      "providerTypeProvider": "Service Provider",
+      "providerTypeProviderSub": "Individual caregiver or staff",
+      "providerTypePartner": "Service Partner",
+      "providerTypePartnerSub": "Organisation or agency",
+      "partnerName": "Partner / Organisation name",
+      "partnerNamePlaceholder": "e.g. CarePlus Nursing Home",
       "fullName": "Full name",
       "fullNamePlaceholder": "e.g. Ayesha Rahman",
       "email": "Email",
@@ -141,12 +150,24 @@
       "genderOther": "Other",
       "dob": "Date of birth",
       "dobPlaceholder": "DD/MM/YYYY",
+      "bloodGroup": "Blood group (optional)",
       "registrationType": "Registration type",
       "registrationTypePlaceholder": "Select a service category"
     },
     "contact": {
       "title": "Contact & address",
       "helper": "Where you live and who to reach in an emergency.",
+      "division": "Division",
+      "district": "District",
+      "upazila": "Thana / Upazila",
+      "locationArea": "Division, District, Thana",
+      "selectDivision": "Select Division",
+      "selectDistrict": "Select District",
+      "selectUpazila": "Select Thana / Upazila",
+      "selectDivisionFirst": "Select Division first",
+      "selectDistrictFirst": "Select District first",
+      "searchLocation": "Search location...",
+      "noLocationsFound": "No matching locations found",
       "addressLine1": "Address line 1",
       "addressLine1Placeholder": "House / Road / Block",
       "addressLine2": "Address line 2",
@@ -158,7 +179,12 @@
       "emergencyRelationship": "Relationship",
       "emergencyRelationshipPlaceholder": "e.g. Father, Spouse",
       "emergencyPhone": "Emergency contact phone",
-      "emergencyPhonePlaceholder": "Phone number"
+      "emergencyPhonePlaceholder": "Phone number",
+      "partnerContactName": "Contact person name",
+      "partnerContactNamePlaceholder": "Authorised representative name",
+      "partnerContactRole": "Designation / role",
+      "partnerContactRolePlaceholder": "e.g. Manager, Director",
+      "partnerContactPhone": "Contact person phone"
     },
     "documents": {
       "title": "Verification documents",

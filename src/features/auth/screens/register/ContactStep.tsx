@@ -2,7 +2,11 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Input, PhoneInputField } from '@shared/components';
+import {
+  Input,
+  LocationHierarchyPicker,
+  PhoneInputField,
+} from '@shared/components';
 import { useTheme } from '@shared/theme';
 
 import type { RegistrationFormState } from './types';
@@ -17,12 +21,8 @@ interface Props {
 }
 
 /**
- * Step 2 — contact + address + emergency contact.
- *
- * All fields are optional in the mobile client. The web admin panel
- * captures much more (division / district / upazila / bank details) but
- * we keep the mobile onboarding lean and let the admin fill in the rest
- * after verification if needed.
+ * Step 2 — hierarchical location (Division -> District -> Thana/Upazila)
+ * + street address + emergency contact.
  */
 export const ContactStep: React.FC<Props> = ({
   form,
@@ -31,12 +31,38 @@ export const ContactStep: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const isPartner = form.providerType === 'partner';
 
   return (
     <View>
       <Text style={[styles.helper, { color: theme.colors.textMuted }]}>
         {t('register.contact.helper')}
       </Text>
+
+      <LocationHierarchyPicker
+        value={{
+          divisionId: form.divisionId,
+          divisionName: form.divisionName,
+          districtId: form.districtId,
+          districtName: form.districtName,
+          upazilaId: form.upazilaId,
+          upazilaName: form.upazilaName,
+        }}
+        onChange={next => {
+          onChange('divisionId', next.divisionId);
+          onChange('divisionName', next.divisionName);
+          onChange('districtId', next.districtId);
+          onChange('districtName', next.districtName);
+          onChange('upazilaId', next.upazilaId);
+          onChange('upazilaName', next.upazilaName);
+          if (next.upazilaName || next.districtName) {
+            onChange('city', next.upazilaName || next.districtName);
+          }
+        }}
+        divisionError={fieldErrors.division_id}
+        districtError={fieldErrors.district_id}
+        upazilaError={fieldErrors.upazila_id}
+      />
 
       <Input
         label={t('register.contact.addressLine1')}
@@ -77,23 +103,43 @@ export const ContactStep: React.FC<Props> = ({
       />
 
       <Input
-        label={t('register.contact.emergencyName')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactName')
+            : t('register.contact.emergencyName')
+        }
         value={form.emergencyName}
         onChangeText={value => onChange('emergencyName', value)}
-        placeholder={t('register.contact.emergencyNamePlaceholder')}
+        placeholder={
+          isPartner
+            ? t('register.contact.partnerContactNamePlaceholder')
+            : t('register.contact.emergencyNamePlaceholder')
+        }
         autoCapitalize="words"
         error={fieldErrors.emergency_contact_name}
       />
       <Input
-        label={t('register.contact.emergencyRelationship')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactRole')
+            : t('register.contact.emergencyRelationship')
+        }
         value={form.emergencyRelationship}
         onChangeText={value => onChange('emergencyRelationship', value)}
-        placeholder={t('register.contact.emergencyRelationshipPlaceholder')}
+        placeholder={
+          isPartner
+            ? t('register.contact.partnerContactRolePlaceholder')
+            : t('register.contact.emergencyRelationshipPlaceholder')
+        }
         autoCapitalize="words"
         error={fieldErrors.emergency_contact_relationship}
       />
       <PhoneInputField
-        label={t('register.contact.emergencyPhone')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactPhone')
+            : t('register.contact.emergencyPhone')
+        }
         value={form.emergencyPhone}
         onChange={value => onChange('emergencyPhone', value)}
         placeholder={t('register.contact.emergencyPhonePlaceholder')}

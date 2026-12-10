@@ -34,6 +34,11 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
   const { theme } = useTheme();
   const dash = t('register.review.notProvided');
 
+  const isPartner = form.providerType === 'partner';
+  const providerTypeLabel = isPartner
+    ? t('register.basic.providerTypePartner')
+    : t('register.basic.providerTypeProvider');
+
   const genderLabel = form.gender
     ? t(
         `register.basic.gender${form.gender
@@ -72,7 +77,15 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
         editLabel={t('register.review.edit')}
       />
       <SummaryRow
-        label={t('register.basic.fullName')}
+        label={t('register.basic.providerType')}
+        value={providerTypeLabel}
+      />
+      <SummaryRow
+        label={
+          isPartner
+            ? t('register.basic.partnerName')
+            : t('register.basic.fullName')
+        }
         value={form.name || dash}
       />
       <SummaryRow
@@ -83,11 +96,19 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
         label={t('register.basic.phone')}
         value={form.phone || dash}
       />
-      <SummaryRow label={t('register.basic.gender')} value={genderLabel} />
-      <SummaryRow
-        label={t('register.basic.dob')}
-        value={formatDob(form.dateOfBirth) || dash}
-      />
+      {!isPartner ? (
+        <>
+          <SummaryRow label={t('register.basic.gender')} value={genderLabel} />
+          <SummaryRow
+            label={t('register.basic.dob')}
+            value={formatDob(form.dateOfBirth) || dash}
+          />
+          <SummaryRow
+            label={t('register.basic.bloodGroup')}
+            value={form.bloodGroup || dash}
+          />
+        </>
+      ) : null}
       <SummaryRow
         label={t('register.basic.registrationType')}
         value={registrationTypesLabel}
@@ -98,6 +119,14 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
         title={t('register.review.contactSection')}
         onEdit={() => onEditStep(1)}
         editLabel={t('register.review.edit')}
+      />
+      <SummaryRow
+        label={t('register.contact.locationArea')}
+        value={
+          [form.divisionName, form.districtName, form.upazilaName]
+            .filter(Boolean)
+            .join(', ') || dash
+        }
       />
       <SummaryRow
         label={t('register.contact.addressLine1')}
@@ -112,15 +141,27 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
         value={form.city || dash}
       />
       <SummaryRow
-        label={t('register.contact.emergencyName')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactName')
+            : t('register.contact.emergencyName')
+        }
         value={form.emergencyName || dash}
       />
       <SummaryRow
-        label={t('register.contact.emergencyRelationship')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactRole')
+            : t('register.contact.emergencyRelationship')
+        }
         value={form.emergencyRelationship || dash}
       />
       <SummaryRow
-        label={t('register.contact.emergencyPhone')}
+        label={
+          isPartner
+            ? t('register.contact.partnerContactPhone')
+            : t('register.contact.emergencyPhone')
+        }
         value={form.emergencyPhone || dash}
       />
 

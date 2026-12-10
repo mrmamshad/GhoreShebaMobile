@@ -66,8 +66,8 @@ const LOCAL_API_BASE_URL = `http://${resolveLocalHost()}:${LOCAL_PORT}/api`;
 // ---------------------------------------------------------------------------
 // Chosen base URL
 // ---------------------------------------------------------------------------
-// Release builds (__DEV__ === false) hit production; debug builds hit local.
-const apiBaseUrl = isDev ? LOCAL_API_BASE_URL : PROD_API_BASE_URL;
+// Point directly to production live backend (https://app.ghoreseba.com/api)
+const apiBaseUrl = PROD_API_BASE_URL;
 
 export const env = {
   isDev,
@@ -81,7 +81,7 @@ export const env = {
    * app sends this value with every T&C acceptance so admins can audit
    * which release the user agreed on.
    */
-  appVersion: '1.18.4',
+  appVersion: '1.18.7',
   // NOTE: The WhatsApp support number is no longer configured here. It is
   // fetched at runtime from the web panel's Company Settings via the
   // `/company-settings` endpoint (see `companyApi` / `useCompanySettings`),

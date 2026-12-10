@@ -1,6 +1,6 @@
 {
   "name": "GhoreShebaMobile",
-  "version": "1.18.4",
+  "version": "1.18.8",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -30,8 +30,10 @@
     "react": "19.2.3",
     "react-i18next": "^17.0.10",
     "react-native": "0.86.0",
+    "react-native-geolocation-service": "^5.3.1",
     "react-native-html-to-pdf": "^0.12.0",
     "react-native-image-picker": "^7.2.3",
+    "react-native-maps": "^1.29.11",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.26.0",
     "react-native-share": "^12.3.1",

@@ -21,6 +21,8 @@ import {
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { formatProviderLocation } from '@api';
+import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
 import { customerApi } from '@features/customer/api';
 import { useLanguage } from '@i18n/LanguageContext';
 import { customerQueryKeys, useMyRequest } from '@features/customer/hooks';
@@ -29,18 +31,20 @@ import {
   saveInvoiceToDevice,
 } from '@features/customer/lib/invoice';
 import { InvoicePreviewModal } from '@features/customer/components/InvoicePreviewModal';
+import { LiveTrackingCard } from '@features/customer/components/LiveTrackingCard';
 import { useAuth } from '@features/auth/context';
 import { getApiErrorMessage } from '@shared/api';
 import {
   Button,
   Card,
+  DigitalIdCard,
   ErrorState,
   LoadingSpinner,
   Screen,
   StatusPill,
 } from '@shared/components';
 import { useTheme } from '@shared/theme';
-import { resolveStorageUrl } from '@shared/lib';
+import { resolveStorageUrl, getAvatarPath } from '@shared/lib';
 import {
   StarRating,
   useMyReviewForRequest,
@@ -190,6 +194,7 @@ export const OrderDetailScreen: React.FC = () => {
   // Modal rendered below.
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancelledNoticeOpen, setCancelledNoticeOpen] = useState(false);
+  const [idCardModalOpen, setIdCardModalOpen] = useState(false);
 
   const runInvoiceAction = useCallback(
     async (kind: 'save' | 'share') => {
@@ -222,6 +227,17 @@ export const OrderDetailScreen: React.FC = () => {
       }
     },
     [data, invoiceBusy, user],
+  );
+
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+
+  const providerAvatarPath = useMemo(
+    () => getAvatarPath(data?.assigned_user),
+    [data?.assigned_user],
+  );
+  const providerAvatarUrl = useMemo(
+    () => resolveStorageUrl(providerAvatarPath),
+    [providerAvatarPath],
   );
 
   if (isLoading) return <LoadingSpinner />;
@@ -276,6 +292,9 @@ export const OrderDetailScreen: React.FC = () => {
             Booked on {data.created_at?.slice(0, 10) ?? '—'}
           </Text>
         </Card>
+
+        {/* Live Tracking / Service Location Card */}
+        <LiveTrackingCard request={data} onCallProvider={call} />
 
         <Card>
           <Text
@@ -402,14 +421,26 @@ export const OrderDetailScreen: React.FC = () => {
                  Pre-active (pending/assigned) and post-completion both
                  stay gated — matches the backend mask rule. */}
             {provider && data.status === 'active' ? (
-              <Text
-                style={[
-                  styles.viewProfileHint,
-                  { color: theme.colors.primary },
-                ]}
+              <Pressable
+                hitSlop={10}
+                onPress={() =>
+                  navigation.navigate('ProviderProfile', {
+                    providerId: provider.id,
+                    providerName: provider.name,
+                    serviceRequestId: data.id,
+                    avatarUrl: providerAvatarUrl ?? undefined,
+                  })
+                }
               >
-                View profile ›
-              </Text>
+                <Text
+                  style={[
+                    styles.viewProfileHint,
+                    { color: theme.colors.primary },
+                  ]}
+                >
+                  View profile ›
+                </Text>
+              </Pressable>
             ) : null}
           </View>
           {provider ? (
@@ -422,6 +453,7 @@ export const OrderDetailScreen: React.FC = () => {
                   providerId: provider.id,
                   providerName: provider.name,
                   serviceRequestId: data.id,
+                  avatarUrl: providerAvatarUrl ?? undefined,
                 })
               }
               style={({ pressed }) => ({
@@ -440,13 +472,14 @@ export const OrderDetailScreen: React.FC = () => {
                   },
                 ]}
               >
-                {provider.avatar ? (
+                {providerAvatarUrl && !avatarLoadError ? (
                   <Image
                     source={{
-                      uri: resolveStorageUrl(provider.avatar) ?? undefined,
+                      uri: providerAvatarUrl,
                     }}
                     style={styles.providerAvatarImage}
                     resizeMode="cover"
+                    onError={() => setAvatarLoadError(true)}
                     accessibilityLabel={`${provider.name}'s profile photo`}
                   />
                 ) : (
@@ -469,6 +502,19 @@ export const OrderDetailScreen: React.FC = () => {
                 <Text style={[styles.body, { color: theme.colors.text }]}>
                   {provider.name}
                 </Text>
+                {formatProviderLocation(provider.employee) ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: theme.colors.textMuted,
+                      marginTop: 2,
+                      marginBottom: 4,
+                    }}
+                    numberOfLines={2}
+                  >
+                    📍 {formatProviderLocation(provider.employee)}
+                  </Text>
+                ) : null}
                 {provider.phone && !isCompleted ? (
                   <Pressable
                     onPress={call}
@@ -489,19 +535,77 @@ export const OrderDetailScreen: React.FC = () => {
                     <Text style={styles.callButtonText}>Tap to call</Text>
                   </Pressable>
                 ) : null}
-                {provider.employee?.primary_registration_type ??
-                provider.type ? (
-                  <Text style={[styles.chip, { color: theme.colors.primary }]}>
-                    {(
-                      provider.employee?.primary_registration_type ??
-                      provider.type ??
-                      ''
-                    )
-                      .replace(/[_-]/g, ' ')
-                      .replace(/\b\w/g, c => c.toUpperCase())}
+                {(() => {
+                  const types =
+                    provider.employee?.registration_types &&
+                    provider.employee.registration_types.length > 0
+                      ? provider.employee.registration_types
+                      : [
+                          provider.employee?.primary_registration_type ??
+                            provider.type,
+                        ].filter((x): x is string => Boolean(x));
+                  if (types.length === 0) return null;
+                  const labelText = types
+                    .map(key => {
+                      const match = PROVIDER_REGISTRATION_TYPES.find(
+                        opt => opt.value === key,
+                      );
+                      return match
+                        ? match.value
+                            .replace(/[_-]/g, ' ')
+                            .replace(/\b\w/g, c => c.toUpperCase())
+                        : key
+                            .replace(/[_-]/g, ' ')
+                            .replace(/\b\w/g, c => c.toUpperCase());
+                    })
+                    .join(' · ');
+                  return (
+                    <Text
+                      style={[styles.chip, { color: theme.colors.primary }]}
+                      numberOfLines={2}
+                    >
+                      {labelText}
+                    </Text>
+                  );
+                })()}
+              </View>
+              <Pressable
+                onPress={() => setIdCardModalOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${provider.name} ID card`}
+                hitSlop={6}
+                style={({ pressed }) => ({
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: theme.colors.primary + '55',
+                  backgroundColor: theme.colors.primary + '12',
+                  alignItems: 'center',
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: theme.colors.primary,
+                  }}
+                >
+                  ID Card
+                </Text>
+                {provider.employee?.employee_id ? (
+                  <Text
+                    style={{
+                      fontSize: 10,
+                      color: theme.colors.textMuted,
+                      marginTop: 2,
+                    }}
+                  >
+                    {provider.employee.employee_id}
                   </Text>
                 ) : null}
-              </View>
+              </Pressable>
             </Pressable>
           ) : (
             <Text style={[styles.body, { color: theme.colors.textMuted }]}>
@@ -772,6 +876,71 @@ export const OrderDetailScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Service Provider Digital ID Card Modal (Front & Back) */}
+      {provider ? (
+        <Modal
+          visible={idCardModalOpen}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setIdCardModalOpen(false)}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(0,0,0,0.6)',
+              justifyContent: 'center',
+              paddingVertical: 28,
+            }}
+          >
+            <ScrollView
+              contentContainerStyle={{
+                alignItems: 'center',
+                paddingHorizontal: 16,
+                paddingBottom: 24,
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              <DigitalIdCard
+                name={provider.name}
+                roleTitle="Service Provider"
+                employeeId={
+                  provider.employee?.employee_id || `SP-${provider.id}`
+                }
+                bloodGroup={provider.employee?.blood_group}
+                joiningDate={provider.employee?.date_of_joining}
+                photoUri={resolveStorageUrl(
+                  getAvatarPath(provider) ??
+                    provider.avatar ??
+                    provider.selfie_path,
+                )}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIdCardModalOpen(false)}
+                style={({ pressed }) => ({
+                  marginTop: 18,
+                  backgroundColor: '#FFFFFF',
+                  paddingHorizontal: 28,
+                  paddingVertical: 11,
+                  borderRadius: 999,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    color: '#111827',
+                    fontWeight: '700',
+                    fontSize: 14,
+                  }}
+                >
+                  Close
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </Modal>
+      ) : null}
 
       {/* Success notice after cancellation — same brand theming. */}
       <Modal

@@ -25,11 +25,15 @@ import {
   ErrorState,
   Input,
   LoadingSpinner,
+  LocationPickerModal,
   PriceTag,
   Screen,
 } from '@shared/components';
 import { useKeyboardAwareScroll } from '@shared/hooks';
 import { useTheme } from '@shared/theme';
+import { useLanguage } from '@i18n/LanguageContext';
+import { encodeGpsInNotes } from '@shared/lib';
+import type { SelectedLocation } from '@shared/types/location';
 import type {
   CustomerBrowseStackParamList,
   CustomerTabParamList,
@@ -57,6 +61,9 @@ const parseYmd = (value: string): Date | null => {
 
 export const BookPackageScreen: React.FC = () => {
   const { theme } = useTheme();
+  const { language } = useLanguage();
+  const isBn = language === 'bn';
+
   const route = useRoute<Route>();
   const nav = useNavigation<Nav>();
   const queryClient = useQueryClient();
@@ -74,6 +81,9 @@ export const BookPackageScreen: React.FC = () => {
   const [endDate, setEndDate] = useState('');
   const [endTime, setEndTime] = useState('');
   const [notes, setNotes] = useState('');
+  const [address, setAddress] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
+  const [mapModalVisible, setMapModalVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [successVisible, setSuccessVisible] = useState(false);
 
@@ -112,16 +122,24 @@ export const BookPackageScreen: React.FC = () => {
   const handleSubmit = () => {
     setFormError(null);
     if (!startDate) {
-      setFormError('Please choose a start date');
+      setFormError(isBn ? 'শুরুর তারিখ নির্বাচন করুন' : 'Please choose a start date');
       return;
     }
+    const finalNotes = encodeGpsInNotes(
+      notes,
+      selectedLocation?.latitude,
+      selectedLocation?.longitude,
+    );
     bookMutation.mutate({
       service_package_id: pkg.id,
       start_date: startDate,
       start_time: startTime || undefined,
       end_date: endDate || undefined,
       end_time: endTime || undefined,
-      notes: notes || undefined,
+      address: address || selectedLocation?.address || undefined,
+      latitude: selectedLocation?.latitude,
+      longitude: selectedLocation?.longitude,
+      notes: finalNotes || undefined,
     });
   };
 
@@ -231,6 +249,75 @@ export const BookPackageScreen: React.FC = () => {
               placeholder="Tap to choose end time"
               clearable
             />
+            {/* Address & Map Selection */}
+            <View ref={registerTarget('address')} collapsable={false}>
+              <Input
+                label={isBn ? 'বাসার ঠিকানা (ঠিকানা বা এলাকা)' : 'Service Address'}
+                value={address}
+                onChangeText={setAddress}
+                placeholder={
+                  isBn
+                    ? 'বাড়ি নং, রোড নং, এলাকা (উদাঃ বাড়ি ১২, রোড ৪, উত্তরা)'
+                    : 'House no, Road no, Area (e.g. House 12, Road 4, Uttara)'
+                }
+                autoCapitalize="sentences"
+                onFocus={() => scrollTargetIntoView('address')}
+              />
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isBn ? 'ম্যাপে লোকেশন চিহ্নিত করুন' : 'Select location on map'}
+              onPress={() => setMapModalVisible(true)}
+              style={({ pressed }) => [
+                styles.mapSelectBtn,
+                {
+                  borderColor: selectedLocation ? theme.colors.primary : theme.colors.border,
+                  backgroundColor: selectedLocation
+                    ? `${theme.colors.primary}12`
+                    : theme.colors.surfaceElevated,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <Text style={styles.mapBtnIcon}>📍</Text>
+              <View style={styles.mapBtnTextCol}>
+                <Text
+                  style={[
+                    styles.mapBtnTitle,
+                    {
+                      color: selectedLocation
+                        ? theme.colors.primary
+                        : theme.colors.text,
+                    },
+                  ]}
+                >
+                  {selectedLocation
+                    ? (isBn ? 'ম্যাপে লোকেশন চিহ্নিত হয়েছে' : 'Location Pinned on Map')
+                    : (isBn ? 'ম্যাপ থেকে বাসার সঠিক লোকেশন বেছে নিন' : 'Pin Exact Location on Map')}
+                </Text>
+                {selectedLocation ? (
+                  <Text
+                    style={[styles.mapBtnSubtitle, { color: theme.colors.textMuted }]}
+                    numberOfLines={1}
+                  >
+                    {selectedLocation.shortName || selectedLocation.address} · {isBn ? 'পরিবর্তন করতে ট্যাপ করুন' : 'Tap to change'}
+                  </Text>
+                ) : (
+                  <Text
+                    style={[styles.mapBtnSubtitle, { color: theme.colors.textMuted }]}
+                  >
+                    {isBn
+                      ? 'সেবাদাতা যেন সহজে আপনার বাড়ি চিনতে পারেন'
+                      : 'Helps provider navigate directly to your door'}
+                  </Text>
+                )}
+              </View>
+              <Text style={[styles.mapBtnArrow, { color: theme.colors.primary }]}>›</Text>
+            </Pressable>
+
+            <View style={{ height: theme.spacing.md }} />
+
             <View ref={registerTarget('notes')} collapsable={false}>
               <Input
                 label="Notes (optional)"
@@ -311,6 +398,25 @@ export const BookPackageScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      <LocationPickerModal
+        visible={mapModalVisible}
+        onClose={() => setMapModalVisible(false)}
+        initialLocation={
+          selectedLocation
+            ? {
+                latitude: selectedLocation.latitude,
+                longitude: selectedLocation.longitude,
+              }
+            : null
+        }
+        onSelectLocation={loc => {
+          setSelectedLocation(loc);
+          if (!address.trim() && loc.address) {
+            setAddress(loc.address);
+          }
+        }}
+      />
     </Screen>
   );
 };
@@ -370,4 +476,33 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   okText: { fontSize: 16 },
+
+  mapSelectBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 8,
+    gap: 12,
+  },
+  mapBtnIcon: {
+    fontSize: 24,
+  },
+  mapBtnTextCol: {
+    flex: 1,
+  },
+  mapBtnTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  mapBtnSubtitle: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  mapBtnArrow: {
+    fontSize: 20,
+    fontWeight: '700',
+  },
 });

@@ -22,5 +22,9 @@ export type {
 } from './hospitalClinics';
 export { aboutApi } from './about';
 export type { AboutContent } from './about';
+export { bannersApi } from './banners';
+export type { AppBannerItem } from './banners';
+export { locationsApi, formatProviderLocation } from './locations';
+export type { GeoOption, ProviderLocationLike } from './locations';
 export { companyApi } from './company';
 export type { CompanySettings } from './company';

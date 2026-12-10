@@ -1,5 +1,6 @@
 package com.ghoresebamobile
 
+import android.content.Intent
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -19,4 +20,14 @@ class MainActivity : ReactActivity() {
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    val dataJson = intent.getStringExtra(NotificationSoundModule.EXTRA_LOCAL_NOTIFICATION_DATA)
+    if (!dataJson.isNullOrBlank()) {
+      intent.removeExtra(NotificationSoundModule.EXTRA_LOCAL_NOTIFICATION_DATA)
+      NotificationSoundModule.emitLocalNotificationTap(dataJson)
+    }
+  }
 }

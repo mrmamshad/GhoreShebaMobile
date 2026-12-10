@@ -63,7 +63,7 @@
 		</dict>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Ghore Seba uses your location to show available services near you and help service providers navigate to your address accurately.</string>
 	<!--
 	  Camera + photo-library usage strings for the provider-registration
 	  selfie flow. iOS refuses to launch the camera / gallery picker

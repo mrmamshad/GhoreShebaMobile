@@ -1,14 +1,19 @@
 package com.ghoresebamobile
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Small native bridge that exposes the state of the app's push-notification
@@ -23,6 +28,10 @@ import com.facebook.react.bridge.ReactMethod
  */
 class NotificationSoundModule(reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
+
+    init {
+        activeContextRef = WeakReference(reactContext)
+    }
 
     override fun getName(): String = NAME
 
@@ -64,8 +73,72 @@ class NotificationSoundModule(reactContext: ReactApplicationContext) :
         }
     }
 
+    /**
+     * Post a real Android heads-up system notification (with sound & tray
+     * entry) on the `new_assignments` channel when an FCM push arrives while
+     * the app is already in the foreground.
+     */
+    @ReactMethod
+    fun showLocalNotification(title: String, body: String, dataJson: String?) {
+        try {
+            val context = reactApplicationContext
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val notificationId = nextNotificationId.incrementAndGet()
+
+            val tapIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                if (!dataJson.isNullOrBlank()) {
+                    putExtra(EXTRA_LOCAL_NOTIFICATION_DATA, dataJson)
+                }
+            }
+
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                notificationId,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+            val soundUri = Uri.parse("android.resource://${context.packageName}/${R.raw.new_job}")
+
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title.ifBlank { "Ghore Seba" })
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setSound(soundUri)
+                .setVibrate(longArrayOf(0, 250, 150, 250))
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            manager.notify(notificationId, builder.build())
+        } catch (e: Exception) {
+            Log.w(NAME, "showLocalNotification failed", e)
+        }
+    }
+
     companion object {
         const val NAME = "NotificationSound"
         const val CHANNEL_ID = "new_assignments"
+        const val EXTRA_LOCAL_NOTIFICATION_DATA = "ghore_seba_local_notification_data"
+        const val EVENT_LOCAL_NOTIFICATION_TAPPED = "localNotificationTapped"
+
+        private val nextNotificationId = AtomicInteger(1000)
+        @Volatile
+        private var activeContextRef: WeakReference<ReactApplicationContext>? = null
+
+        fun emitLocalNotificationTap(dataJson: String) {
+            try {
+                val ctx = activeContextRef?.get() ?: return
+                if (ctx.hasActiveReactInstance()) {
+                    ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                        .emit(EVENT_LOCAL_NOTIFICATION_TAPPED, dataJson)
+                }
+            } catch (e: Exception) {
+                Log.w(NAME, "emitLocalNotificationTap failed", e)
+            }
+        }
     }
 }

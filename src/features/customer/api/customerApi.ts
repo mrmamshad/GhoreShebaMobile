@@ -26,8 +26,28 @@ export interface AssignedUserRef {
   phone?: string;
   type?: string;
   avatar?: string | null;
+  selfie_path?: string | null;
+  avatar_pending_path?: string | null;
+  selfie?: string | null;
+  photo?: string | null;
+  image?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   employee?: {
+    employee_id?: string | null;
+    blood_group?: string | null;
+    date_of_joining?: string | null;
+    verification_url?: string | null;
     primary_registration_type?: string | null;
+    registration_types?: string[] | null;
+    avatar?: string | null;
+    photo?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    division?: { id: number; name: string; bn_name?: string | null } | null;
+    district?: { id: number; name: string; bn_name?: string | null } | null;
+    upazila?: { id: number; name: string; bn_name?: string | null } | null;
+    location_label?: string | null;
   } | null;
 }
 
@@ -48,6 +68,9 @@ export interface CustomerServiceRequest {
   end_time?: string | null;
   status: ServiceRequestStatus;
   notes?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   started_at?: string | null;
   completed_at?: string | null;
   completion_notes?: string | null;
@@ -77,9 +100,23 @@ export interface ProviderProfile {
   id: number;
   name: string;
   role: string;
+  provider_type?: 'provider' | 'partner' | string | null;
+  employee_id?: string | null;
+  blood_group?: string | null;
+  /** Date the provider joined (ISO `YYYY-MM-DD`). */
+  date_of_joining?: string | null;
+  verification_url?: string | null;
   /** What the provider actually selected during registration. */
   primary_registration_type?: string | null;
+  registration_types?: string[] | null;
+  location_label?: string | null;
+  division_name?: string | null;
+  district_name?: string | null;
+  upazila_name?: string | null;
   avatar: string | null;
+  selfie_path?: string | null;
+  avatar_pending_path?: string | null;
+  selfie?: string | null;
   phone: string | null;
   member_since: string | null;
   stats: {
@@ -96,6 +133,9 @@ export interface CreateBookingPayload {
   end_date?: string;
   end_time?: string;
   notes?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface Envelope<T> {
@@ -245,7 +285,28 @@ export const customerApi = {
         ? { params: { service_request_id: serviceRequestId } }
         : undefined,
     );
-    return unwrap(response.data);
+    const profile = unwrap(response.data);
+    if (!profile.avatar && serviceRequestId) {
+      try {
+        const orderRes = await client.get<Envelope<CustomerServiceRequest>>(
+          `/customer/service-requests/${serviceRequestId}`,
+        );
+        const order = unwrap(orderRes.data);
+        if (order.assigned_user?.id === providerId) {
+          const fallback =
+            order.assigned_user.avatar ||
+            order.assigned_user.selfie_path ||
+            order.assigned_user.avatar_pending_path ||
+            order.assigned_user.selfie;
+          if (fallback) {
+            profile.avatar = fallback;
+          }
+        }
+      } catch {
+        // Ignore fallback failure
+      }
+    }
+    return profile;
   },
 
   async cancelBooking(id: number): Promise<CustomerServiceRequest> {
@@ -265,6 +326,21 @@ export const customerApi = {
       month ? { params: { month } } : undefined,
     );
     return unwrap(res.data);
+  },
+
+  /** Register this device's FCM token so assignment updates push to the customer. */
+  async registerDeviceToken(token: string, platform: string): Promise<void> {
+    await client.post('/customer/device-tokens', {
+      token,
+      platform,
+    });
+  },
+
+  /** Remove this device's FCM binding on logout. */
+  async unregisterDeviceToken(token: string): Promise<void> {
+    await client.delete('/customer/device-tokens', {
+      data: { token },
+    });
   },
 };
 

@@ -10,18 +10,33 @@ export interface User {
   address?: string | null;
   alternative_number?: string | null;
   type?: string;
+  provider_type?: 'provider' | 'partner' | string | null;
   status?: string;
+  employee_id?: string | null;
+  blood_group?: string | null;
+  verification_url?: string | null;
   avatar?: string | null;
   selfie?: string | null;
   /** Selfie staged for admin approval (not yet live). */
   avatar_pending?: string | null;
-  /** HR employee record (providers) — carries registration types. */
+  /** HR employee record (providers) — carries registration types and location. */
   employee?: {
     employee_id?: string | null;
+    blood_group?: string | null;
+    /** Date the provider joined (ISO `YYYY-MM-DD`). */
+    date_of_joining?: string | null;
+    verification_url?: string | null;
     designation?: { name?: string | null } | null;
     /** First service selected at signup — headline role. */
     primary_registration_type?: string | null;
     registration_types?: string[] | null;
+    division_id?: number | null;
+    district_id?: number | null;
+    upazila_id?: number | null;
+    division?: { id: number; name: string; bn_name?: string | null } | null;
+    district?: { id: number; name: string; bn_name?: string | null } | null;
+    upazila?: { id: number; name: string; bn_name?: string | null } | null;
+    location_label?: string | null;
   } | null;
   customer_id?: string | null;
   created_at?: string | null;
@@ -366,10 +381,7 @@ export const authApi = {
   // PUT /api/profile/password). Field names differ from the customer
   // endpoints intentionally to match the existing backend contract.
   updateStaffProfile: async (payload: {
-    name: string;
-    email: string;
-    phone?: string | null;
-    /** Optional replacement selfie — multipart object `{ uri, name, type }`. */
+    /** Only the profile photo can be changed from the app. */
     selfie?: { uri: string; name: string; type: string } | null;
   }): Promise<User> => {
     const body =
@@ -377,9 +389,6 @@ export const authApi = {
         ? new FormData()
         : payload;
     if (body instanceof FormData) {
-      body.append('name', payload.name);
-      body.append('email', payload.email);
-      if (payload.phone) body.append('phone', payload.phone);
       body.append('selfie', payload.selfie as unknown as Blob);
     }
     const res = await client.put<{
