@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { formatProviderLocation } from '@api';
 import { useAuth } from '@features/auth';
 import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
-import { Button, Card, Screen } from '@shared/components';
+import { Button, Card, PaymentQrCard, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
 import type { ProviderProfileStackParamList } from '@navigation/types';
 
@@ -231,6 +231,9 @@ export const ProviderProfileScreen: React.FC = () => {
             </Text>
           </View>
         </Card>
+
+        {/* Merchant payment QR — compact tile, tap to enlarge for scanning. */}
+        <PaymentQrCard />
 
         {/* Services list */}
         {serviceTypes.length > 0 ? (

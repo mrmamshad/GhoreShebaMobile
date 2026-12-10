@@ -28,3 +28,4 @@ export type {
 } from '@components/common/LocationHierarchyPicker';
 export { DigitalIdCard } from '@components/common/DigitalIdCard';
 export type { DigitalIdCardProps } from '@components/common/DigitalIdCard';
+export { PaymentQrCard } from '@components/common/PaymentQrCard';

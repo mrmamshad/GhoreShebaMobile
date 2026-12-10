@@ -8,6 +8,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ### Added
 
+- **Profile payment QR:** official Ghore Seba merchant Bangla QR (cropped
+  from the bank artwork, with its white quiet zone preserved) shown on the
+  customer and provider profile screens. Compact tile under the identity
+  card; tapping opens a large, high-contrast modal for scanning.
 - **Digital ID card:** front & back employee ID card, a dedicated "My ID"
   screen for providers, and the same card embedded in the customer's order
   detail and provider profile. Tapping the employee ID opens the ID screen.
