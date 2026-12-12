@@ -6,6 +6,30 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-12-12
+
+### Added
+
+- **Provider wallet:** balance card on the provider profile + a full wallet
+  screen (available / on-hold / total earned, commission %, paginated
+  ledger) and withdrawal requests via bKash / Nagad / Bank (min ৳100).
+- **Admin wallet module:** provider commission field on create/edit,
+  provider wallet ledger, withdrawal approval queue and company commission
+  wallet.
+- Debug builds now target the local Laravel API (`adb reverse`); release
+  builds keep using production.
+
+### Fixed
+
+- Wallet summary meta columns no longer collide.
+- Withdrawal section header now says "Withdrawals" (it lists paid and
+  rejected requests too).
+
+### Changed
+
+- Version bumped to `1.19.0` — Android `versionCode 36` / `versionName
+  "1.19.0"`; `package.json` + `env.appVersion` kept in lockstep.
+
 ## [1.18.9] — 2026-12-11
 
 ### Added
