@@ -66,9 +66,9 @@ const LOCAL_API_BASE_URL = `http://${resolveLocalHost()}:${LOCAL_PORT}/api`;
 // ---------------------------------------------------------------------------
 // Chosen base URL
 // ---------------------------------------------------------------------------
-// Production API for both debug and release builds. Local-dev testing can
-// temporarily switch the isDev branch to LOCAL_API_BASE_URL.
-const apiBaseUrl = PROD_API_BASE_URL;
+// Debug builds hit the local Laravel server (adb reverse 8000 -> host 8000);
+// release builds always hit production.
+const apiBaseUrl = isDev ? LOCAL_API_BASE_URL : PROD_API_BASE_URL;
 
 export const env = {
   isDev,
