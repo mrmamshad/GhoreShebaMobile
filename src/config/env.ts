@@ -66,9 +66,13 @@ const LOCAL_API_BASE_URL = `http://${resolveLocalHost()}:${LOCAL_PORT}/api`;
 // ---------------------------------------------------------------------------
 // Chosen base URL
 // ---------------------------------------------------------------------------
-// Debug builds hit the local Laravel server (adb reverse 8000 -> host 8000);
-// release builds always hit production.
-const apiBaseUrl = isDev ? LOCAL_API_BASE_URL : PROD_API_BASE_URL;
+// Debug and release builds both use production for now (testing against the
+// live server). Set USE_LOCAL_API_IN_DEBUG to true to point debug builds at
+// the local Laravel server again.
+const USE_LOCAL_API_IN_DEBUG = false;
+
+const apiBaseUrl =
+  isDev && USE_LOCAL_API_IN_DEBUG ? LOCAL_API_BASE_URL : PROD_API_BASE_URL;
 
 export const env = {
   isDev,
