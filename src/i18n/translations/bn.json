@@ -411,7 +411,11 @@
     "categoryWithdrawalHold": "উইথড্র রিকোয়েস্ট",
     "categoryWithdrawalPaid": "উইথড্র পরিশোধ",
     "categoryWithdrawalRejected": "উইথড্র বাতিল",
-    "categoryAdjustment": "সমন্বয়"
+    "categoryAdjustment": "সমন্বয়",
+    "jobAmount": "কাজের পরিমাণ",
+    "yourEarning": "আপনার আয়",
+    "companyCommission": "কোম্পানির কমিশন",
+    "customer": "গ্রাহক"
   },
   "sos": {
     "title": "এসওএস — জরুরি কল",

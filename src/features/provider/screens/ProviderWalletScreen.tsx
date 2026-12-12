@@ -432,6 +432,29 @@ export const ProviderWalletScreen: React.FC = () => {
   );
 };
 
+const BreakdownRow: React.FC<{
+  label: string;
+  value: string;
+  strong?: boolean;
+}> = ({ label, value, strong }) => {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.breakdownRow}>
+      <Text style={[styles.breakdownLabel, { color: theme.colors.textMuted }]}>
+        {label}
+      </Text>
+      <Text
+        style={[
+          strong ? styles.breakdownValueStrong : styles.breakdownValue,
+          { color: strong ? theme.colors.primary : theme.colors.text },
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+};
+
 const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
   tx,
   last,
@@ -441,10 +464,23 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
   const credit = isCredit(tx);
   const labelKey = categoryKey[tx.category] ?? 'categoryAdjustment';
 
+  const subtitle =
+    tx.category === 'earning'
+      ? [
+          formatDate(tx.created_at),
+          tx.package_name,
+          tx.service_request_id ? `SR #${tx.service_request_id}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : [formatDate(tx.created_at), tx.description].filter(Boolean).join(' · ');
+
+  const jobAmount = Number(tx.job_amount ?? 0);
+
   return (
     <View
       style={[
-        styles.txRow,
+        styles.txItem,
         last
           ? null
           : {
@@ -453,29 +489,56 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
             },
       ]}
     >
-      <View style={styles.txText}>
-        <Text style={[styles.txTitle, { color: theme.colors.text }]}>
-          {t(`providerWallet.${labelKey}`)}
-        </Text>
-        <Text style={[styles.txMeta, { color: theme.colors.textMuted }]}>
-          {formatDate(tx.created_at)}
-          {tx.description ? ` · ${tx.description}` : ''}
-        </Text>
+      <View style={styles.txRow}>
+        <View style={styles.txText}>
+          <Text style={[styles.txTitle, { color: theme.colors.text }]}>
+            {t(`providerWallet.${labelKey}`)}
+          </Text>
+          <Text style={[styles.txMeta, { color: theme.colors.textMuted }]}>
+            {subtitle}
+          </Text>
+        </View>
+        <View style={styles.txAmountWrap}>
+          <Text
+            style={[
+              styles.txAmount,
+              { color: credit ? theme.colors.success : theme.colors.text },
+            ]}
+          >
+            {credit ? '+' : '-'}
+            {money(tx.amount)}
+          </Text>
+          <Text style={[styles.txBalance, { color: theme.colors.textMuted }]}>
+            {money(tx.balance_after)}
+          </Text>
+        </View>
       </View>
-      <View style={styles.txAmountWrap}>
-        <Text
-          style={[
-            styles.txAmount,
-            { color: credit ? theme.colors.success : theme.colors.text },
-          ]}
+
+      {tx.category === 'earning' && jobAmount > 0 ? (
+        <View
+          style={[styles.breakdown, { borderTopColor: theme.colors.border }]}
         >
-          {credit ? '+' : '-'}
-          {money(tx.amount)}
-        </Text>
-        <Text style={[styles.txBalance, { color: theme.colors.textMuted }]}>
-          {money(tx.balance_after)}
-        </Text>
-      </View>
+          <BreakdownRow
+            label={t('providerWallet.jobAmount')}
+            value={money(jobAmount)}
+          />
+          <BreakdownRow
+            label={t('providerWallet.yourEarning')}
+            value={money(tx.provider_amount ?? tx.amount)}
+            strong
+          />
+          <BreakdownRow
+            label={t('providerWallet.companyCommission')}
+            value={money(tx.company_amount ?? 0)}
+          />
+          {tx.customer_name ? (
+            <BreakdownRow
+              label={t('providerWallet.customer')}
+              value={tx.customer_name}
+            />
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -491,7 +554,7 @@ const WithdrawalRow: React.FC<{
   return (
     <View
       style={[
-        styles.txRow,
+        styles.txItem,
         last
           ? null
           : {
@@ -500,17 +563,20 @@ const WithdrawalRow: React.FC<{
             },
       ]}
     >
-      <View style={styles.txText}>
-        <Text style={[styles.txTitle, { color: theme.colors.text }]}>
-          {t(`providerWallet.${labelKey}`)} · {t(`providerWallet.${item.method}`)}
-        </Text>
-        <Text style={[styles.txMeta, { color: theme.colors.textMuted }]}>
-          {item.account_number} · {formatDate(item.created_at)}
+      <View style={styles.txRow}>
+        <View style={styles.txText}>
+          <Text style={[styles.txTitle, { color: theme.colors.text }]}>
+            {t(`providerWallet.${labelKey}`)} ·{' '}
+            {t(`providerWallet.${item.method}`)}
+          </Text>
+          <Text style={[styles.txMeta, { color: theme.colors.textMuted }]}>
+            {item.account_number} · {formatDate(item.created_at)}
+          </Text>
+        </View>
+        <Text style={[styles.txAmount, { color: theme.colors.text }]}>
+          {money(item.amount)}
         </Text>
       </View>
-      <Text style={[styles.txAmount, { color: theme.colors.text }]}>
-        {money(item.amount)}
-      </Text>
     </View>
   );
 };
@@ -548,13 +614,27 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 4,
   },
+  txItem: { paddingVertical: 12 },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
     gap: 12,
   },
+  breakdown: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+  },
+  breakdownRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  breakdownLabel: { fontSize: 11 },
+  breakdownValue: { fontSize: 11, fontWeight: '600' },
+  breakdownValueStrong: { fontSize: 12, fontWeight: '700' },
   txText: { flex: 1 },
   txTitle: { fontSize: 14, fontWeight: '600' },
   txMeta: { fontSize: 11, marginTop: 2, lineHeight: 15 },

@@ -105,11 +105,20 @@ export interface WalletTransaction {
   type: 'credit' | 'debit' | 'hold' | 'release';
   category: string;
   amount: string | number;
+  gross_amount?: string | number | null;
   balance_after: string | number;
   reference_type?: string | null;
   reference_id?: number | null;
   description?: string | null;
   created_at?: string | null;
+  // Enriched by the provider transactions endpoint for job earnings.
+  job_amount?: number;
+  provider_amount?: number;
+  company_amount?: number;
+  customer_name?: string | null;
+  provider_name?: string | null;
+  package_name?: string | null;
+  service_request_id?: number | null;
 }
 
 export interface WithdrawalRequestItem {

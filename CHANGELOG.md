@@ -6,6 +6,19 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.19.1] — 2026-12-12
+
+### Added
+
+- **Provider wallet breakdown:** each job earning now shows the job amount,
+  the provider's share and the company commission (plus package and
+  customer), so the split is visible in the app.
+
+### Changed
+
+- Version bumped to `1.19.1` — Android `versionCode 37` / `versionName
+  "1.19.1"`.
+
 ## [1.19.0] — 2026-12-12
 
 ### Added

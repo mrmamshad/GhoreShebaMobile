@@ -412,7 +412,11 @@
     "categoryWithdrawalHold": "Withdrawal requested",
     "categoryWithdrawalPaid": "Withdrawal paid",
     "categoryWithdrawalRejected": "Withdrawal rejected",
-    "categoryAdjustment": "Adjustment"
+    "categoryAdjustment": "Adjustment",
+    "jobAmount": "Job amount",
+    "yourEarning": "Your earning",
+    "companyCommission": "Company commission",
+    "customer": "Customer"
   },
   "sos": {
     "title": "SOS — Emergency",
