@@ -476,6 +476,9 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
       : [formatDate(tx.created_at), tx.description].filter(Boolean).join(' · ');
 
   const jobAmount = Number(tx.job_amount ?? 0);
+  const providerAmount = Number(tx.provider_amount ?? tx.amount);
+  const earningRate =
+    jobAmount > 0 ? Math.round((providerAmount / jobAmount) * 100) : null;
 
   return (
     <View
@@ -516,15 +519,30 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
 
       {tx.category === 'earning' && jobAmount > 0 ? (
         <View
-          style={[styles.breakdown, { borderTopColor: theme.colors.border }]}
+          style={[
+            styles.breakdown,
+            {
+              backgroundColor: theme.colors.surfaceMuted,
+              borderColor: theme.colors.border,
+            },
+          ]}
         >
+          <Text style={[styles.breakdownTitle, { color: theme.colors.text }]}>
+            {tx.service_request_id
+              ? `${t('providerWallet.job')} #${tx.service_request_id}`
+              : t('providerWallet.jobAmount')}
+          </Text>
           <BreakdownRow
             label={t('providerWallet.jobAmount')}
             value={money(jobAmount)}
           />
           <BreakdownRow
-            label={t('providerWallet.yourEarning')}
-            value={money(tx.provider_amount ?? tx.amount)}
+            label={
+              earningRate !== null
+                ? `${t('providerWallet.yourEarning')} (${earningRate}%)`
+                : t('providerWallet.yourEarning')
+            }
+            value={money(providerAmount)}
             strong
           />
           <BreakdownRow
@@ -582,7 +600,7 @@ const WithdrawalRow: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 32 },
+  content: { paddingBottom: 140 },
   balanceCard: { paddingVertical: 20 },
   balanceLabel: {
     fontSize: 11,
@@ -623,9 +641,15 @@ const styles = StyleSheet.create({
   },
   breakdown: {
     marginTop: 10,
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 4,
+    padding: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    gap: 5,
+  },
+  breakdownTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 2,
   },
   breakdownRow: {
     flexDirection: 'row',

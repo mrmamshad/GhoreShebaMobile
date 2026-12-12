@@ -6,6 +6,18 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+## [1.19.2] — 2026-12-12
+
+### Changed
+
+- **Provider wallet history:** each completed job now renders its own
+  bordered breakdown card — Job #, job amount, earning %, company
+  commission and customer — so multiple jobs are easy to compare.
+- Added extra bottom padding so the floating support/SOS buttons no longer
+  cover the last job card.
+- Version bumped to `1.19.2` — Android `versionCode 38` / `versionName
+  "1.19.2"`.
+
 ## [1.19.1] — 2026-12-12
 
 ### Added
