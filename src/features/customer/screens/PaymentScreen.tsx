@@ -72,8 +72,8 @@ export const PaymentScreen: React.FC = () => {
         onSuccess: () => {
           Toast.show({
             type: 'success',
-            text1: t('payment.recordedTitle'),
-            text2: t('payment.recordedMessage'),
+            text1: t('payment.pendingTitle'),
+            text2: t('payment.pendingMessage'),
           });
         },
         onError: error => {
