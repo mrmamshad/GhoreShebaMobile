@@ -52,6 +52,7 @@ export type CustomerOrdersStackParamList = {
   // the Comment field on Android (which is what the old inline
   // ReviewForm modal used to suffer from).
   WriteReview: { requestId: number; providerName?: string };
+  Payment: { requestId: number };
   ServiceRecord: { requestId: number };
 };
 

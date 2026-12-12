@@ -13,6 +13,7 @@ import { CustomerProfileScreen } from '@features/customer/screens/CustomerProfil
 import { EditProfileScreen } from '@features/customer/screens/EditProfileScreen';
 import { MyOrdersScreen } from '@features/customer/screens/MyOrdersScreen';
 import { OrderDetailScreen } from '@features/customer/screens/OrderDetailScreen';
+import { PaymentScreen } from '@features/customer/screens/PaymentScreen';
 import { ServiceRecordScreen } from '@features/customer/screens/ServiceRecordScreen';
 import { PackageDetailScreen } from '@features/customer/screens/PackageDetailScreen';
 import { ProviderProfileScreen } from '@features/customer/screens/ProviderProfileScreen';
@@ -159,6 +160,11 @@ const OrdersNavigator = () => {
         name="WriteReview"
         component={WriteReviewScreen}
         options={{ title: 'Write a review' }}
+      />
+      <OrdersStack.Screen
+        name="Payment"
+        component={PaymentScreen}
+        options={{ title: 'Payment' }}
       />
       <OrdersStack.Screen
         name="ServiceRecord"

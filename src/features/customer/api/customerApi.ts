@@ -150,6 +150,38 @@ interface Envelope<T> {
   data: T;
 }
 
+export type PaymentMethod = 'bkash' | 'nagad' | 'bank';
+export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'rejected' | 'refunded';
+
+export interface CustomerPayment {
+  id: number;
+  service_request_id: number;
+  amount: number;
+  method: PaymentMethod;
+  transaction_id: string;
+  sender_number?: string | null;
+  note?: string | null;
+  screenshot_path?: string | null;
+  status: 'pending' | 'verified' | 'rejected' | 'refunded';
+  paid_at?: string | null;
+  verified_at?: string | null;
+  rejection_reason?: string | null;
+  created_at?: string | null;
+}
+
+export interface ServicePaymentInfo {
+  service_request_id: number;
+  package_name?: string | null;
+  amount: number;
+  payment_status: PaymentStatus;
+  paid_amount: number;
+  paid_at?: string | null;
+  can_pay: boolean;
+  methods: PaymentMethod[];
+  latest_payment?: CustomerPayment | null;
+  history: CustomerPayment[];
+}
+
 function normalizeList<T>(
   raw: unknown,
   fallbackPerPage: number,
@@ -347,6 +379,38 @@ export const customerApi = {
     await client.delete('/customer/device-tokens', {
       data: { token },
     });
+  },
+
+  /** Payment summary for one of the customer's service requests. */
+  async getServicePayment(requestId: number): Promise<ServicePaymentInfo> {
+    const res = await client.get<Envelope<ServicePaymentInfo>>(
+      `/customer/service-requests/${requestId}/payment`,
+    );
+    return res.data.data;
+  },
+
+  /** Submit a manual QR payment (multipart when a screenshot is attached). */
+  async submitServicePayment(
+    requestId: number,
+    payload:
+      | FormData
+      | {
+          method: PaymentMethod;
+          transaction_id: string;
+          sender_number?: string;
+          note?: string;
+        },
+  ): Promise<CustomerPayment> {
+    const isFormData =
+      typeof FormData !== 'undefined' && payload instanceof FormData;
+    const res = await client.post<Envelope<CustomerPayment>>(
+      `/customer/service-requests/${requestId}/payments`,
+      payload,
+      isFormData
+        ? { headers: { 'Content-Type': 'multipart/form-data' } }
+        : undefined,
+    );
+    return res.data.data;
   },
 };
 

@@ -25,7 +25,7 @@ import { formatProviderLocation } from '@api';
 import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
 import { customerApi } from '@features/customer/api';
 import { useLanguage } from '@i18n/LanguageContext';
-import { customerQueryKeys, useMyRequest } from '@features/customer/hooks';
+import { customerQueryKeys, useMyRequest, useServicePayment } from '@features/customer/hooks';
 import {
   downloadInvoice,
   saveInvoiceToDevice,
@@ -123,6 +123,7 @@ export const OrderDetailScreen: React.FC = () => {
   const { data, isLoading, isError, error, refetch } = useMyRequest(
     route.params.requestId,
   );
+  const paymentInfo = useServicePayment(route.params.requestId);
 
   const schedule = useMemo(() => {
     const start = combineDateTime(data?.start_date, data?.start_time);
@@ -159,6 +160,24 @@ export const OrderDetailScreen: React.FC = () => {
   // Review flow: only enabled once the request is completed so we don't
   // waste a network call while the request is still in flight.
   const isCompleted = data?.status === 'completed';
+
+  const paymentStatus = paymentInfo.data?.payment_status ?? 'unpaid';
+  const paymentStatusLabel =
+    paymentStatus === 'paid'
+      ? 'Paid'
+      : paymentStatus === 'pending'
+        ? 'Pending verification'
+        : paymentStatus === 'rejected'
+          ? 'Rejected'
+          : 'Unpaid';
+  const paymentStatusColor =
+    paymentStatus === 'paid'
+      ? theme.colors.success
+      : paymentStatus === 'rejected'
+        ? theme.colors.danger
+        : paymentStatus === 'pending'
+          ? theme.colors.warning
+          : theme.colors.textMuted;
   const { data: myReview, refetch: refetchMyReview } = useMyReviewForRequest(
     route.params.requestId,
     isCompleted,
@@ -752,6 +771,79 @@ export const OrderDetailScreen: React.FC = () => {
           </Card>
         ) : null}
 
+        {/* Payment — manual QR transfer verified by the admin. */}
+        {isCompleted || paymentStatus !== 'unpaid' ? (
+          <Card>
+            <Text
+              style={[styles.sectionLabel, { color: theme.colors.textMuted }]}
+            >
+              PAYMENT
+            </Text>
+            <View style={styles.paymentRow}>
+              <Text
+                style={[styles.paymentLabel, { color: theme.colors.textMuted }]}
+              >
+                Amount
+              </Text>
+              <Text style={[styles.paymentValue, { color: theme.colors.text }]}>
+                ৳{' '}
+                {Number(
+                  paymentInfo.data?.amount ?? data?.service_package?.price ?? 0,
+                ).toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.paymentRow}>
+              <Text
+                style={[styles.paymentLabel, { color: theme.colors.textMuted }]}
+              >
+                Status
+              </Text>
+              <Text style={[styles.paymentValue, { color: paymentStatusColor }]}>
+                {paymentStatusLabel}
+              </Text>
+            </View>
+
+            {paymentStatus === 'pending' ? (
+              <Text style={[styles.paymentHint, { color: theme.colors.textMuted }]}>
+                Admin will verify your payment shortly.
+              </Text>
+            ) : null}
+            {paymentStatus === 'paid' && paymentInfo.data?.latest_payment ? (
+              <Text style={[styles.paymentHint, { color: theme.colors.textMuted }]}>
+                {paymentInfo.data.latest_payment.method.toUpperCase()} ·{' '}
+                {paymentInfo.data.latest_payment.transaction_id}
+              </Text>
+            ) : null}
+            {paymentStatus === 'rejected' ? (
+              <Text style={[styles.paymentHint, { color: theme.colors.danger }]}>
+                {paymentInfo.data?.latest_payment?.rejection_reason ??
+                  'Payment was rejected. Please submit it again.'}
+              </Text>
+            ) : null}
+
+            {paymentInfo.data?.can_pay ? (
+              <Button
+                title="Pay now"
+                onPress={() =>
+                  navigation.navigate('Payment', {
+                    requestId: route.params.requestId,
+                  })
+                }
+              />
+            ) : paymentInfo.data?.latest_payment ? (
+              <Button
+                title="View payment"
+                variant="outline"
+                onPress={() =>
+                  navigation.navigate('Payment', {
+                    requestId: route.params.requestId,
+                  })
+                }
+              />
+            ) : null}
+          </Card>
+        ) : null}
+
         <Card>
           <Button
             title="View invoice"
@@ -1013,6 +1105,16 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 6,
   },
+  paymentRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+    gap: 12,
+  },
+  paymentLabel: { fontSize: 12 },
+  paymentValue: { fontSize: 14, fontWeight: '700' },
+  paymentHint: { fontSize: 12, lineHeight: 17, marginTop: 6 },
   body: { fontSize: 14, lineHeight: 20 },
   providerAvatar: {
     width: 48,

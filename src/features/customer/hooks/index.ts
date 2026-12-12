@@ -7,3 +7,8 @@ export {
   useProviderProfile,
   useVisits,
 } from './usePackages';
+export {
+  paymentQueryKeys,
+  useServicePayment,
+  useSubmitServicePayment,
+} from './usePayments';
