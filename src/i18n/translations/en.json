@@ -377,6 +377,7 @@
     "title": "My Wallet",
     "balance": "Available balance",
     "pending": "Pending withdrawal",
+    "withdrawals": "Withdrawals",
     "totalEarned": "Total earned",
     "commission": "Commission",
     "withdraw": "Withdraw",

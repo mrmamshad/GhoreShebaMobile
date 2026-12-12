@@ -42,7 +42,7 @@ const PROD_API_BASE_URL = 'https://app.ghoreseba.com/api';
 // exception in:
 //   - android/app/src/main/res/xml/network_security_config.xml
 //   - ios/GhoreShebaMobile/Info.plist
-const LAN_HOST = '192.168.0.108';
+const LAN_HOST = '127.0.0.1';
 const LOCAL_PORT = 8000;
 
 // Set to `true` when testing on a real phone (which can't reach 10.0.2.2 or
@@ -66,8 +66,9 @@ const LOCAL_API_BASE_URL = `http://${resolveLocalHost()}:${LOCAL_PORT}/api`;
 // ---------------------------------------------------------------------------
 // Chosen base URL
 // ---------------------------------------------------------------------------
-// Point directly to production live backend (https://app.ghoreseba.com/api)
-const apiBaseUrl = PROD_API_BASE_URL;
+// Debug builds hit the local Laravel server (adb reverse 8000 -> host 8000);
+// release builds always hit production.
+const apiBaseUrl = isDev ? LOCAL_API_BASE_URL : PROD_API_BASE_URL;
 
 export const env = {
   isDev,

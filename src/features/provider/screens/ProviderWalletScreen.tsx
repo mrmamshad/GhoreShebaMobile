@@ -256,7 +256,7 @@ export const ProviderWalletScreen: React.FC = () => {
             <Text
               style={[styles.sectionLabel, { color: theme.colors.textMuted }]}
             >
-              {t('providerWallet.pending').toUpperCase()}
+              {t('providerWallet.withdrawals').toUpperCase()}
             </Text>
             <Card>
               {withdrawalItems.slice(0, 5).map((item, index) => (
@@ -534,9 +534,10 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 18,
   },
-  metaCol: { flex: 1 },
+  metaCol: { flex: 1, paddingRight: 4 },
   metaLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.6 },
   metaValue: { fontSize: 14, fontWeight: '700', marginTop: 2 },
   hint: { fontSize: 11, marginTop: 8, textAlign: 'center' },
