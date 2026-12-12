@@ -27,7 +27,6 @@ export interface LiveTrackingCardProps {
 
 export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
   request,
-  onCallProvider,
 }) => {
   const { theme } = useTheme();
   const { language } = useLanguage();
@@ -47,6 +46,16 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
 
   // 2. Resolve Provider coordinates
   const providerGps = useMemo<GeoPoint | null>(() => {
+    // Preferred: the backend's normalised provider_location (employees
+    // lat/lng) — populated by the provider app's live GPS ping.
+    const normalized = request.provider_location;
+    if (normalized?.latitude != null && normalized?.longitude != null) {
+      return {
+        latitude: normalized.latitude,
+        longitude: normalized.longitude,
+      };
+    }
+
     const user = request.assigned_user;
     if (user?.latitude && user?.longitude) {
       return {
@@ -61,7 +70,7 @@ export const LiveTrackingCard: React.FC<LiveTrackingCardProps> = ({
       };
     }
     return null;
-  }, [request.assigned_user]);
+  }, [request.provider_location, request.assigned_user]);
 
   // 3. Compute Distance & ETA
   const distanceKm = useMemo(() => {

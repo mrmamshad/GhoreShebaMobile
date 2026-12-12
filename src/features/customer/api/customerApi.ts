@@ -77,6 +77,12 @@ export interface CustomerServiceRequest {
   service_package?: ServicePackage;
   assigned_user?: AssignedUserRef | null;
   assigned_hospital?: AssignedHospitalRef | null;
+  /**
+   * Normalised latest provider coordinates returned by the backend
+   * (employees.latitude/longitude). Null until the provider reports a
+   * location from the app.
+   */
+  provider_location?: { latitude: number; longitude: number } | null;
   created_at?: string;
   updated_at?: string;
 }
