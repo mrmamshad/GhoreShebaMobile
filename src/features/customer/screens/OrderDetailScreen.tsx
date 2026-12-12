@@ -178,6 +178,12 @@ export const OrderDetailScreen: React.FC = () => {
         : paymentStatus === 'pending'
           ? theme.colors.warning
           : theme.colors.textMuted;
+
+  const showPaymentCard =
+    data?.status === 'assigned' ||
+    data?.status === 'active' ||
+    isCompleted ||
+    paymentStatus !== 'unpaid';
   const { data: myReview, refetch: refetchMyReview } = useMyReviewForRequest(
     route.params.requestId,
     isCompleted,
@@ -772,7 +778,7 @@ export const OrderDetailScreen: React.FC = () => {
         ) : null}
 
         {/* Payment — manual QR transfer verified by the admin. */}
-        {isCompleted || paymentStatus !== 'unpaid' ? (
+        {showPaymentCard ? (
           <Card>
             <Text
               style={[styles.sectionLabel, { color: theme.colors.textMuted }]}

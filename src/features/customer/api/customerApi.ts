@@ -150,7 +150,7 @@ interface Envelope<T> {
   data: T;
 }
 
-export type PaymentMethod = 'bkash' | 'nagad' | 'bank';
+export type PaymentMethod = 'qr' | 'bkash' | 'nagad' | 'bank';
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'rejected' | 'refunded';
 
 export interface CustomerPayment {
@@ -396,7 +396,7 @@ export const customerApi = {
       | FormData
       | {
           method: PaymentMethod;
-          transaction_id: string;
+          transaction_id?: string;
           sender_number?: string;
           note?: string;
         },

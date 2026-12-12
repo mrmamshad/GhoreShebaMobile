@@ -1,20 +1,10 @@
-import React, { useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import Toast from 'react-native-toast-message';
-import { launchImageLibrary } from 'react-native-image-picker';
-import type { Asset } from 'react-native-image-picker';
 
-import type { PaymentMethod } from '@features/customer/api';
 import {
   useServicePayment,
   useSubmitServicePayment,
@@ -24,7 +14,6 @@ import {
   Button,
   Card,
   ErrorState,
-  Input,
   LoadingSpinner,
   Screen,
 } from '@shared/components';
@@ -54,13 +43,6 @@ export const PaymentScreen: React.FC = () => {
   const payment = useServicePayment(requestId);
   const submit = useSubmitServicePayment();
 
-  const [method, setMethod] = useState<PaymentMethod>('bkash');
-  const [transactionId, setTransactionId] = useState('');
-  const [senderNumber, setSenderNumber] = useState('');
-  const [note, setNote] = useState('');
-  const [screenshot, setScreenshot] = useState<Asset | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
   const info = payment.data;
   const latest = info?.latest_payment ?? null;
 
@@ -83,53 +65,23 @@ export const PaymentScreen: React.FC = () => {
           ? theme.colors.warning
           : theme.colors.textMuted;
 
-  const pickScreenshot = async () => {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      quality: 0.7,
-      selectionLimit: 1,
-    });
-    if (result.didCancel) return;
-    const asset = result.assets?.[0];
-    if (asset) setScreenshot(asset);
-  };
-
   const submitPayment = () => {
-    if (!transactionId.trim()) {
-      setFormError(t('payment.requiredTrx'));
-      return;
-    }
-    setFormError(null);
-
-    const form = new FormData();
-    form.append('method', method);
-    form.append('transaction_id', transactionId.trim());
-    if (senderNumber.trim()) form.append('sender_number', senderNumber.trim());
-    if (note.trim()) form.append('note', note.trim());
-    if (screenshot?.uri) {
-      form.append('screenshot', {
-        uri: screenshot.uri,
-        type: screenshot.type ?? 'image/jpeg',
-        name: screenshot.fileName ?? 'payment.jpg',
-      } as unknown as Blob);
-    }
-
     submit.mutate(
-      { requestId, payload: form },
+      { requestId, payload: { method: 'qr' } },
       {
         onSuccess: () => {
           Toast.show({
             type: 'success',
-            text1: t('payment.successTitle'),
-            text2: t('payment.successMessage'),
+            text1: t('payment.recordedTitle'),
+            text2: t('payment.recordedMessage'),
           });
-          setTransactionId('');
-          setSenderNumber('');
-          setNote('');
-          setScreenshot(null);
         },
         onError: error => {
-          setFormError(getApiErrorMessage(error, t('payment.failed')));
+          Toast.show({
+            type: 'error',
+            text1: t('payment.failed'),
+            text2: getApiErrorMessage(error),
+          });
         },
       },
     );
@@ -154,8 +106,6 @@ export const PaymentScreen: React.FC = () => {
     );
   }
 
-  const latestStatus = latest?.status;
-
   return (
     <Screen>
       <ScrollView
@@ -174,10 +124,7 @@ export const PaymentScreen: React.FC = () => {
             {money(info?.amount ?? 0)}
           </Text>
           <View
-            style={[
-              styles.statusPill,
-              { backgroundColor: `${statusColor}18` },
-            ]}
+            style={[styles.statusPill, { backgroundColor: `${statusColor}18` }]}
           >
             <Text style={[styles.statusText, { color: statusColor }]}>
               {statusLabel}
@@ -189,37 +136,36 @@ export const PaymentScreen: React.FC = () => {
         {info?.payment_status === 'paid' ? (
           <Card>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-              {t('payment.paidTitle')}
+              {t('payment.recordedTitle')}
             </Text>
             <Text style={[styles.body, { color: theme.colors.textMuted }]}>
-              {t('payment.paidMessage')}
+              {t('payment.recordedMessage')}
             </Text>
-            <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
+            <View
+              style={[styles.divider, { backgroundColor: theme.colors.border }]}
+            />
+            <DetailRow label={t('payment.amount')} value={money(info.paid_amount)} />
             <DetailRow
-              label={t('payment.amount')}
-              value={money(info.paid_amount)}
+              label={t('payment.method')}
+              value={t('payment.qr')}
             />
             {latest ? (
               <>
                 <DetailRow
-                  label={t('payment.method')}
-                  value={t(`payment.${latest.method}`)}
-                />
-                <DetailRow
-                  label={t('payment.transactionId')}
+                  label={t('payment.reference')}
                   value={latest.transaction_id}
                 />
                 <DetailRow
-                  label={t('payment.verifiedOn')}
-                  value={formatDateTime(latest.verified_at ?? info.paid_at)}
+                  label={t('payment.recordedOn')}
+                  value={formatDateTime(latest.paid_at ?? info.paid_at)}
                 />
               </>
             ) : null}
           </Card>
         ) : null}
 
-        {/* Pending */}
-        {latestStatus === 'pending' ? (
+        {/* Legacy pending (old submissions) */}
+        {info?.latest_payment?.status === 'pending' ? (
           <Card>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
               {t('payment.pendingTitle')}
@@ -227,178 +173,68 @@ export const PaymentScreen: React.FC = () => {
             <Text style={[styles.body, { color: theme.colors.textMuted }]}>
               {t('payment.pendingMessage')}
             </Text>
-            <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
-            <DetailRow
-              label={t('payment.amount')}
-              value={money(latest?.amount)}
-            />
-            <DetailRow
-              label={t('payment.method')}
-              value={latest ? t(`payment.${latest.method}`) : '—'}
-            />
-            <DetailRow
-              label={t('payment.transactionId')}
-              value={latest?.transaction_id ?? '—'}
-            />
-            <DetailRow
-              label={t('payment.submittedOn')}
-              value={formatDateTime(latest?.paid_at)}
-            />
           </Card>
         ) : null}
 
-        {/* Rejected */}
-        {latestStatus === 'rejected' ? (
+        {/* Rejected legacy submission */}
+        {info?.latest_payment?.status === 'rejected' ? (
           <Card>
             <Text style={[styles.sectionTitle, { color: theme.colors.danger }]}>
               {t('payment.rejectedTitle')}
             </Text>
             <Text style={[styles.body, { color: theme.colors.textMuted }]}>
-              {latest?.rejection_reason || t('payment.rejectedMessage')}
+              {info.latest_payment.rejection_reason ||
+                t('payment.rejectedMessage')}
             </Text>
           </Card>
         ) : null}
 
-        {/* Pay form */}
+        {/* QR payment */}
         {info?.can_pay ? (
-          <>
-            <Card>
-              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-                {t('payment.scanToPay')}
-              </Text>
-              <Text style={[styles.body, { color: theme.colors.textMuted }]}>
-                {t('payment.instructions')}
-              </Text>
-              <View
-                style={[
-                  styles.qrTile,
-                  {
-                    borderColor: theme.colors.border,
-                    borderRadius: theme.radius.md,
-                  },
-                ]}
-              >
-                <Image
-                  source={paymentQr}
-                  style={styles.qr}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
-              </View>
-            </Card>
-
-            <Card>
-              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-                {t('payment.paymentDetails')}
-              </Text>
-
-              <Text style={[styles.fieldLabel, { color: theme.colors.textMuted }]}>
-                {t('payment.method')}
-              </Text>
-              <View style={styles.methodRow}>
-                {(['bkash', 'nagad', 'bank'] as PaymentMethod[]).map(key => {
-                  const active = method === key;
-                  return (
-                    <Pressable
-                      key={key}
-                      accessibilityRole="button"
-                      onPress={() => setMethod(key)}
-                      style={[
-                        styles.methodChip,
-                        {
-                          borderColor: active
-                            ? theme.colors.primary
-                            : theme.colors.border,
-                          backgroundColor: active
-                            ? theme.colors.primary + '12'
-                            : theme.colors.surface,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.methodText,
-                          {
-                            color: active
-                              ? theme.colors.primary
-                              : theme.colors.text,
-                          },
-                        ]}
-                      >
-                        {t(`payment.${key}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Input
-                label={t('payment.transactionId')}
-                value={transactionId}
-                onChangeText={setTransactionId}
-                autoCapitalize="characters"
+          <Card>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+              {t('payment.payWithQr')}
+            </Text>
+            <Text style={[styles.body, { color: theme.colors.textMuted }]}>
+              {t('payment.qrOnlyNote')}
+            </Text>
+            <View
+              style={[
+                styles.qrTile,
+                {
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radius.md,
+                },
+              ]}
+            >
+              <Image
+                source={paymentQr}
+                style={styles.qr}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
               />
-              <Input
-                label={t('payment.senderNumber')}
-                value={senderNumber}
-                onChangeText={setSenderNumber}
-                keyboardType="phone-pad"
-              />
-              <Input
-                label={t('payment.note')}
-                value={note}
-                onChangeText={setNote}
-                multiline
-              />
-
-              <View style={styles.screenshotRow}>
-                <Button
-                  title={
-                    screenshot
-                      ? t('payment.changeScreenshot')
-                      : t('payment.attachScreenshot')
-                  }
-                  variant="outline"
-                  size="sm"
-                  onPress={pickScreenshot}
-                />
-                {screenshot ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setScreenshot(null)}
-                  >
-                    <Text style={[styles.remove, { color: theme.colors.danger }]}>
-                      {t('payment.removeScreenshot')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-
-              {formError ? (
-                <Text style={[styles.error, { color: theme.colors.danger }]}>
-                  {formError}
-                </Text>
-              ) : null}
-
-              <Button
-                title={
-                  submit.isPending ? t('payment.submitting') : t('payment.submit')
-                }
-                onPress={submitPayment}
-                loading={submit.isPending}
-                fullWidth
-              />
-            </Card>
-          </>
+            </View>
+            <Text style={[styles.amountHint, { color: theme.colors.text }]}>
+              {t('payment.payAmount', { amount: money(info.amount) })}
+            </Text>
+            <Button
+              title={
+                submit.isPending ? t('payment.recording') : t('payment.iHavePaid')
+              }
+              onPress={submitPayment}
+              loading={submit.isPending}
+              fullWidth
+            />
+          </Card>
         ) : null}
 
         {/* Not payable yet */}
         {!info?.can_pay &&
         info?.payment_status === 'unpaid' &&
-        latestStatus !== 'pending' ? (
+        info?.latest_payment?.status !== 'pending' ? (
           <Card>
             <Text style={[styles.body, { color: theme.colors.textMuted }]}>
-              {t('payment.notAvailable')}
+              {t('payment.availableAfterAssign')}
             </Text>
           </Card>
         ) : null}
@@ -427,7 +263,12 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({
 const styles = StyleSheet.create({
   content: { paddingBottom: 140 },
   summary: { alignItems: 'center', paddingVertical: 22 },
-  packageName: { fontSize: 12, fontWeight: '600', marginBottom: 6, textAlign: 'center' },
+  packageName: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 6,
+    textAlign: 'center',
+  },
   amount: { fontSize: 34, fontWeight: '800', letterSpacing: -0.6 },
   statusPill: {
     marginTop: 10,
@@ -446,7 +287,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   detailLabel: { fontSize: 12 },
-  detailValue: { fontSize: 13, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  detailValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
   qrTile: {
     marginTop: 14,
     padding: 12,
@@ -455,23 +301,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   qr: { width: 240, height: 240 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginTop: 8 },
-  methodRow: { flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 12 },
-  methodChip: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 10,
+  amountHint: {
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginVertical: 12,
   },
-  methodText: { fontSize: 13, fontWeight: '600' },
-  screenshotRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 4,
-    marginBottom: 10,
-  },
-  remove: { fontSize: 12, fontWeight: '600' },
-  error: { fontSize: 12, marginBottom: 8 },
 });

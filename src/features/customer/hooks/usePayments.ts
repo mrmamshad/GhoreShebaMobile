@@ -27,7 +27,7 @@ type SubmitVars = {
     | FormData
     | {
         method: PaymentMethod;
-        transaction_id: string;
+        transaction_id?: string;
         sender_number?: string;
         note?: string;
       };
