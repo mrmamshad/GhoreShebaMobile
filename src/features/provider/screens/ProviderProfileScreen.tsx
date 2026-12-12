@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatProviderLocation } from '@api';
 import { useAuth } from '@features/auth';
+import { useWallet } from '@features/provider/hooks';
 import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
 import { Button, Card, PaymentQrCard, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
@@ -109,6 +110,8 @@ export const ProviderProfileScreen: React.FC = () => {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
+  const wallet = useWallet();
+  const walletBalance = Number(wallet.data?.balance ?? 0);
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -232,6 +235,39 @@ export const ProviderProfileScreen: React.FC = () => {
           </View>
         </Card>
 
+        {/* Wallet summary */}
+        <Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open my wallet"
+            onPress={() => navigation.navigate('Wallet')}
+            style={({ pressed }) => [
+              styles.walletRow,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <View style={styles.walletText}>
+              <Text
+                style={[
+                  styles.walletLabel,
+                  { color: theme.colors.textMuted },
+                ]}
+              >
+                WALLET
+              </Text>
+              <Text style={[styles.walletBalance, { color: theme.colors.text }]}>
+                ৳ {walletBalance.toFixed(2)}
+              </Text>
+              <Text style={[styles.walletHint, { color: theme.colors.textMuted }]}>
+                Available balance · History &amp; withdraw
+              </Text>
+            </View>
+            <Text style={[styles.chev, { color: theme.colors.textMuted }]}>
+              ›
+            </Text>
+          </Pressable>
+        </Card>
+
         {/* Merchant payment QR — compact tile, tap to enlarge for scanning. */}
         <PaymentQrCard />
 
@@ -352,6 +388,11 @@ export const ProviderProfileScreen: React.FC = () => {
           </Text>
           <Card>
             <ActionRow
+              label="My Wallet"
+              hint="Earnings, history and withdrawal requests."
+              onPress={() => navigation.navigate('Wallet')}
+            />
+            <ActionRow
               label="My ID"
               hint="View your official Ghore Seba digital ID card."
               onPress={() => navigation.navigate('MyIdCard')}
@@ -463,6 +504,25 @@ const styles = StyleSheet.create({
   avatarImage: { width: '100%', height: '100%' },
   avatarText: { fontSize: 30, fontWeight: '700' },
   name: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
+  walletRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 16,
+  },
+  walletText: { flex: 1 },
+  walletLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    marginBottom: 4,
+  },
+  walletBalance: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  walletHint: { fontSize: 12, marginTop: 4 },
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',

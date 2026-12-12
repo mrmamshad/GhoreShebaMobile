@@ -12,6 +12,7 @@ import { EditProviderProfileScreen } from '@features/provider/screens/EditProvid
 import { MyIdCardScreen } from '@features/provider/screens/MyIdCardScreen';
 import { JobsScreen } from '@features/provider/screens/JobsScreen';
 import { ProviderProfileScreen } from '@features/provider/screens/ProviderProfileScreen';
+import { ProviderWalletScreen } from '@features/provider/screens/ProviderWalletScreen';
 import { ProviderSettingsScreen } from '@features/provider/screens/ProviderSettingsScreen';
 import { ScheduleScreen } from '@features/provider/screens/ScheduleScreen';
 import { ProviderRecordScreen } from '@features/provider/screens/ProviderRecordScreen';
@@ -181,6 +182,11 @@ const ProfileNavigator = () => {
         name="MyIdCard"
         component={MyIdCardScreen}
         options={{ title: 'My ID' }}
+      />
+      <ProfileStack.Screen
+        name="Wallet"
+        component={ProviderWalletScreen}
+        options={{ title: 'My Wallet' }}
       />
       <ProfileStack.Screen
         name="EditProfile"

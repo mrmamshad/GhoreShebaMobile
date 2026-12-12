@@ -78,6 +78,64 @@ interface Envelope<T> {
   data: T;
 }
 
+interface ListEnvelope<T> {
+  success: boolean;
+  data: T[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    has_more: boolean;
+    total: number;
+  };
+}
+
+export type WithdrawalMethod = 'bkash' | 'nagad' | 'bank';
+
+export interface ProviderWallet {
+  commission_rate: number;
+  balance: number;
+  held_balance: number;
+  total_earned: number;
+  currency: string;
+  pending_withdrawals: number;
+}
+
+export interface WalletTransaction {
+  id: number;
+  type: 'credit' | 'debit' | 'hold' | 'release';
+  category: string;
+  amount: string | number;
+  balance_after: string | number;
+  reference_type?: string | null;
+  reference_id?: number | null;
+  description?: string | null;
+  created_at?: string | null;
+}
+
+export interface WithdrawalRequestItem {
+  id: number;
+  amount: string | number;
+  method: WithdrawalMethod;
+  account_number: string;
+  account_name?: string | null;
+  status: 'pending' | 'approved' | 'paid' | 'rejected';
+  admin_note?: string | null;
+  processed_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface WalletPage<T> {
+  items: T[];
+  meta: ListEnvelope<T>['meta'];
+}
+
+export interface WithdrawalPayload {
+  amount: number;
+  method: WithdrawalMethod;
+  account_number: string;
+  account_name?: string;
+}
+
 export interface ProviderVisit {
   id: number;
   service_date: string;
@@ -309,5 +367,42 @@ export const providerApi = {
     } catch {
       // Non-blocking telemetry fallback
     }
+  },
+
+  async getWallet(): Promise<ProviderWallet> {
+    const res = await client.get<Envelope<ProviderWallet>>('/provider/wallet');
+    return res.data.data;
+  },
+
+  async getWalletTransactions(
+    page = 1,
+    perPage = 20,
+  ): Promise<WalletPage<WalletTransaction>> {
+    const res = await client.get<ListEnvelope<WalletTransaction>>(
+      '/provider/wallet/transactions',
+      { params: { page, per_page: perPage } },
+    );
+    return { items: res.data.data ?? [], meta: res.data.meta };
+  },
+
+  async getWithdrawals(
+    page = 1,
+    perPage = 20,
+  ): Promise<WalletPage<WithdrawalRequestItem>> {
+    const res = await client.get<ListEnvelope<WithdrawalRequestItem>>(
+      '/provider/wallet/withdrawals',
+      { params: { page, per_page: perPage } },
+    );
+    return { items: res.data.data ?? [], meta: res.data.meta };
+  },
+
+  async requestWithdrawal(
+    payload: WithdrawalPayload,
+  ): Promise<WithdrawalRequestItem> {
+    const res = await client.post<Envelope<WithdrawalRequestItem>>(
+      '/provider/wallet/withdrawals',
+      payload,
+    );
+    return res.data.data;
   },
 };

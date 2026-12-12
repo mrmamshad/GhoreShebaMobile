@@ -11,3 +11,12 @@ export {
   useTodaySnapshot,
 } from './useTasks';
 export { useNotificationSound } from './useNotificationSound';
+export {
+  walletQueryKeys,
+  useWallet,
+  useWalletTransactions,
+  useWithdrawals,
+  useRequestWithdrawal,
+  flattenTransactions,
+  WALLET_PAGE_SIZE,
+} from './useWallet';

@@ -93,6 +93,7 @@ export type ProviderScheduleStackParamList = {
 
 export type ProviderProfileStackParamList = {
   ProviderProfile: undefined;
+  Wallet: undefined;
   MyIdCard: undefined;
   EditProfile: undefined;
   Settings: undefined;
