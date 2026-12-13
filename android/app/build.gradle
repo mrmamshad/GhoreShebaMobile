@@ -92,8 +92,8 @@ android {
         applicationId "com.ghoresebamobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 38
-        versionName "1.19.2"
+        versionCode 39
+        versionName "1.19.3"
         manifestPlaceholders = [
             googleMapsApiKey: mapsApiKey
         ]
