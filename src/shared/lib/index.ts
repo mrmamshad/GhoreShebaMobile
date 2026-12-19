@@ -7,6 +7,7 @@ export type {
 } from './rateLimiter';
 export { isNonEmptyString, isValidEmail } from './validators';
 export { resolveStorageUrl, getAvatarPath } from './storageUrl';
+export * from './shifts';
 export {
   requestLocationPermission,
   getCurrentLocation,

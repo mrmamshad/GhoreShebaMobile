@@ -11,12 +11,11 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useTranslation } from 'react-i18next';
 
 import { formatProviderLocation } from '@api';
 import { useAuth } from '@features/auth';
 import { useWallet } from '@features/provider/hooks';
-import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
+import { useServiceCategories } from '@features/auth/hooks';
 import { Button, Card, PaymentQrCard, Screen } from '@shared/components';
 import { useTheme } from '@shared/theme';
 import type { ProviderProfileStackParamList } from '@navigation/types';
@@ -31,19 +30,6 @@ type Nav = NativeStackNavigationProp<
 const initialsOf = (name: string): string => {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   return parts.map(p => p[0]?.toUpperCase() ?? '').join('') || '?';
-};
-
-const humanRole = (role?: string): string => {
-  if (!role) return 'Provider';
-  const map: Record<string, string> = {
-    caregiver: 'Caregiver',
-    health_messenger: 'Health Messenger',
-    'health messenger': 'Health Messenger',
-  };
-  if (map[role]) return map[role];
-  // Registration-type keys (nursing, cleaning, rent_a_car…) — title-case
-  // so the primary service reads as a label, not a raw key.
-  return role.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 };
 
 interface DetailRowProps {
@@ -108,7 +94,7 @@ const ActionRow: React.FC<ActionRowProps> = ({ label, hint, onPress }) => {
 export const ProviderProfileScreen: React.FC = () => {
   const { user, logout, refreshUser } = useAuth();
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { labelFor } = useServiceCategories();
   const navigation = useNavigation<Nav>();
   const wallet = useWallet();
   const walletBalance = Number(wallet.data?.balance ?? 0);
@@ -148,8 +134,7 @@ export const ProviderProfileScreen: React.FC = () => {
   })();
 
   const formatServiceType = (key: string): string => {
-    const match = PROVIDER_REGISTRATION_TYPES.find(opt => opt.value === key);
-    return match ? t(match.labelKey) : humanRole(key);
+    return labelFor(key);
   };
 
   return (

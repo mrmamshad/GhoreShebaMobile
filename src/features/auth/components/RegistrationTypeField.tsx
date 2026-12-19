@@ -13,11 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@shared/theme';
 
-import {
-  PROVIDER_REGISTRATION_TYPES,
-  type ProviderRegistrationType,
-  type RegistrationTypeOption,
-} from '../lib/registrationTypes';
+import { useServiceCategories } from '../hooks/useServiceCategories';
+import type { ServiceCategoryOption } from '../hooks/useServiceCategories';
 
 /**
  * Multi-select bottom-sheet picker for the provider's service
@@ -52,7 +49,7 @@ import {
 interface Props {
   label: string;
   value: string[];
-  onChange: (next: ProviderRegistrationType[]) => void;
+  onChange: (next: string[]) => void;
   error?: string;
   placeholder?: string;
 }
@@ -69,7 +66,7 @@ export const RegistrationTypeField: React.FC<Props> = ({
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
-  const options = PROVIDER_REGISTRATION_TYPES;
+  const { options } = useServiceCategories();
   const selectedSet = useMemo(() => new Set(value), [value]);
 
   // Build the trigger summary. We deliberately show at most one label
@@ -79,7 +76,7 @@ export const RegistrationTypeField: React.FC<Props> = ({
   const summary = useMemo(() => {
     if (value.length === 0) return placeholder ?? '';
     const first = options.find(opt => opt.value === value[0]);
-    const firstLabel = first ? t(first.labelKey) : '';
+    const firstLabel = first ? first.label : '';
     if (value.length === 1) return firstLabel;
     return t('providerRegisterTypesSummary.moreCount', {
       first: firstLabel,
@@ -105,11 +102,11 @@ export const RegistrationTypeField: React.FC<Props> = ({
     // read the same way regardless of tap order.
     const ordered = options
       .map(opt => opt.value)
-      .filter(v2 => next.has(v2)) as ProviderRegistrationType[];
+      .filter(v2 => next.has(v2));
     onChange(ordered);
   };
 
-  const renderRow = ({ item }: { item: RegistrationTypeOption }) => {
+  const renderRow = ({ item }: { item: ServiceCategoryOption }) => {
     const active = selectedSet.has(item.value);
     return (
       <Pressable
@@ -155,7 +152,7 @@ export const RegistrationTypeField: React.FC<Props> = ({
             },
           ]}
         >
-          {t(item.labelKey)}
+          {item.label}
         </Text>
       </Pressable>
     );

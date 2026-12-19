@@ -104,11 +104,10 @@
     "electric_work": "Electric Work",
     "rehab_movement_specialist": "Rehab and Movement Specialist",
     "medical_doctor": "Medical Doctor",
-    "helping_hands": "Helping Hands",
+    "medical_assistant": "Medical Assistant",
     "caretaker": "Caretaker",
     "tour_guide_foreign_visitors": "Tour Guide for Foreign Visitors",
-    "tutor": "Tutor",
-    "others": "Others"
+    "tutor": "Tutor"
   },
   "register": {
     "title": "Provider Registration",
@@ -129,7 +128,7 @@
       "helper": "Tell us who you are. This is what customers and admins will see on your profile.",
       "providerType": "Account type",
       "providerTypeProvider": "Service Provider",
-      "providerTypeProviderSub": "Individual caregiver or staff",
+      "providerTypeProviderSub": "Individual person",
       "providerTypePartner": "Service Partner",
       "providerTypePartnerSub": "Organisation or agency",
       "partnerName": "Partner / Organisation name",
@@ -192,6 +191,7 @@
       "nid": "National ID (NID)",
       "nidFront": "NID card — front side",
       "nidBack": "NID card — back side",
+      "license": "License",
       "tradeLicense": "Trade License",
       "certificate": "Academic / Professional Certificate",
       "required": "Required",
@@ -474,5 +474,20 @@
     "call": "Call 999",
     "cancel": "Cancel",
     "fabLabel": "Emergency help"
+  },
+  "shifts": {
+    "title": "SHIFT SCHEDULE",
+    "summary": "{{hours}} total · {{count}} providers",
+    "provider": "Provider",
+    "you": "You",
+    "status": {
+      "active": "On duty now",
+      "upcoming": "Upcoming",
+      "done": "Done"
+    },
+    "yourShift": "Your shift: {{range}}",
+    "yourShifts": "Your shifts",
+    "memberNote": "You are assigned a shift. The lead provider manages job status.",
+    "plusMore": "{{name}} +{{count}}"
   }
 }

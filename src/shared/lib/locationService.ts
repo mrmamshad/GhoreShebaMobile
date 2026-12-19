@@ -396,3 +396,106 @@ export function extractGpsFromNotes(
   if (Number.isNaN(latitude) || Number.isNaN(longitude)) return null;
   return { latitude, longitude };
 }
+
+export interface PlaceSuggestion {
+  id: string;
+  title: string;
+  subtitle: string;
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * Live place autocomplete biased to Bangladesh (and optional current map center).
+ * Uses Photon (fast, no billing dependency) with automatic Nominatim fallback.
+ */
+export async function searchPlaces(
+  query: string,
+  bias?: GeoPoint,
+): Promise<PlaceSuggestion[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) return [];
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const latParam = bias ? `&lat=${bias.latitude}&lon=${bias.longitude}` : '';
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+      trimmed,
+    )}&limit=6&bbox=88.0,20.5,92.7,26.7${latParam}`;
+
+    const res = await fetch(photonUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'GhoreShebaMobile/1.18.8 (support@ghoreseba.com)',
+      },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const features = Array.isArray(data?.features) ? data.features : [];
+      if (features.length > 0) {
+        clearTimeout(timeoutId);
+        return features
+          .map((f: any, idx: number): PlaceSuggestion | null => {
+            const coords = f?.geometry?.coordinates;
+            const props = f?.properties || {};
+            if (!Array.isArray(coords) || coords.length < 2) return null;
+            const title =
+              props.name || props.street || props.district || props.city || trimmed;
+            const subtitle = [
+              props.street && props.street !== title ? props.street : null,
+              props.district && props.district !== title ? props.district : null,
+              props.city && props.city !== title ? props.city : null,
+              props.county && props.county !== title ? props.county : null,
+              props.state && props.state !== title ? props.state : null,
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return {
+              id: `photon-${props.osm_id ?? idx}-${coords[1]}-${coords[0]}`,
+              title: String(title),
+              subtitle: subtitle || 'Bangladesh',
+              latitude: Number(coords[1]),
+              longitude: Number(coords[0]),
+            };
+          })
+          .filter((item: PlaceSuggestion | null): item is PlaceSuggestion => Boolean(item));
+      }
+    }
+  } catch {
+    // Fall through to Nominatim fallback
+  }
+
+  try {
+    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=bd&addressdetails=1&limit=6&q=${encodeURIComponent(
+      trimmed,
+    )}`;
+    const res = await fetch(nomUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'GhoreShebaMobile/1.18.8 (support@ghoreseba.com)',
+        'Accept-Language': 'en,bn',
+      },
+    });
+    clearTimeout(timeoutId);
+    if (!res.ok) return [];
+    const items = await res.json();
+    if (!Array.isArray(items)) return [];
+    return items.map((item: any, idx: number): PlaceSuggestion => {
+      const display = String(item.display_name || trimmed);
+      const parts = display.split(',').map((s: string) => s.trim());
+      return {
+        id: `nom-${item.place_id ?? idx}`,
+        title: parts[0] || trimmed,
+        subtitle: parts.slice(1, 4).join(', ') || 'Bangladesh',
+        latitude: parseFloat(item.lat),
+        longitude: parseFloat(item.lon),
+      };
+    });
+  } catch {
+    clearTimeout(timeoutId);
+    return [];
+  }
+}

@@ -5,6 +5,7 @@ import type {
   CustomerServiceRequest,
   ServicePackage,
   ServiceRequestStatus,
+  Shift,
 } from '@features/customer/api';
 
 export interface CustomerRef {
@@ -49,6 +50,12 @@ export interface ProviderServiceRequest
   assignment_status?: ProviderAssignmentStatus | null;
   assignment_responded_at?: string | null;
   assignment_rejection_reason?: string | null;
+  // Shift schedule (all providers) and this provider's own slots. A provider
+  // that is only a shift member has is_primary_assignee === false and can
+  // view the job but not change its status.
+  shifts?: Shift[];
+  my_shifts?: Shift[];
+  is_primary_assignee?: boolean;
 }
 
 export interface ListTasksParams {

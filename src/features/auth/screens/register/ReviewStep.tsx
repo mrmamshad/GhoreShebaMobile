@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@shared/theme';
 
-import { PROVIDER_REGISTRATION_TYPES } from '../../lib/registrationTypes';
+import { useServiceCategories } from '../../hooks/useServiceCategories';
 
 import type { RegistrationFormState } from './types';
 
@@ -31,6 +31,7 @@ function formatDob(iso: string): string {
  */
 export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
   const { t } = useTranslation();
+  const { labelFor } = useServiceCategories();
   const { theme } = useTheme();
   const dash = t('register.review.notProvided');
 
@@ -56,10 +57,7 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
     if (form.registrationTypes.length === 0) return dash;
     return form.registrationTypes
       .map(value => {
-        const match = PROVIDER_REGISTRATION_TYPES.find(
-          opt => opt.value === value,
-        );
-        return match ? t(match.labelKey) : value;
+        return labelFor(value);
       })
       .join(', ');
   })();
@@ -180,7 +178,11 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
         value={form.documents.nid_back?.name ?? dash}
       />
       <SummaryRow
-        label={t('register.documents.tradeLicense')}
+        label={
+          isPartner
+            ? t('register.documents.tradeLicense')
+            : t('register.documents.license')
+        }
         value={form.documents.trade_license?.name ?? dash}
       />
       <SummaryRow

@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSpinner,
+  MyShiftText,
   Screen,
   StatusPill,
 } from '@shared/components';
@@ -110,6 +111,10 @@ const JobCard: React.FC<JobCardProps> = ({ job, onPress }) => {
             #{job.id}
           </Text>
         </View>
+        <MyShiftText
+          shifts={job.my_shifts}
+          style={[styles.jobMeta, { color: theme.colors.primary }]}
+        />
       </Card>
     </Pressable>
   );

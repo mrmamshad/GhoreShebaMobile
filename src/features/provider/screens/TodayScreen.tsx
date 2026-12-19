@@ -37,6 +37,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSpinner,
+  MyShiftText,
   Screen,
   StatusPill,
 } from '@shared/components';
@@ -154,6 +155,10 @@ const LaterJobRow: React.FC<JobRowProps> = ({ job, onPress }) => {
         >
           {job.customer?.name ?? 'Patient'}
         </Text>
+        <MyShiftText
+          shifts={job.my_shifts}
+          style={[styles.laterMeta, { color: theme.colors.primary }]}
+        />
       </View>
       <StatusPill status={job.status} />
     </Pressable>

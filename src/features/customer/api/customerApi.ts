@@ -51,6 +51,17 @@ export interface AssignedUserRef {
   } | null;
 }
 
+export interface Shift {
+  id: number;
+  user_id: number;
+  /** Local (Asia/Dhaka) wall-clock "YYYY-MM-DD HH:mm:ss". */
+  shift_start: string;
+  shift_end: string;
+  sort_order: number;
+  notes?: string | null;
+  user?: AssignedUserRef | null;
+}
+
 export interface AssignedHospitalRef {
   id: number;
   name: string;
@@ -76,6 +87,8 @@ export interface CustomerServiceRequest {
   completion_notes?: string | null;
   service_package?: ServicePackage;
   assigned_user?: AssignedUserRef | null;
+  /** Time-split provider schedule, ordered by start. Optional/absent for single-provider jobs. */
+  shifts?: Shift[];
   assigned_hospital?: AssignedHospitalRef | null;
   /**
    * Normalised latest provider coordinates returned by the backend
@@ -176,6 +189,9 @@ export interface ServicePaymentInfo {
   payment_status: PaymentStatus;
   paid_amount: number;
   paid_at?: string | null;
+  /** 'cash' once the customer chose Pay in Cash. */
+  payment_preference?: 'cash' | null;
+  cash_selected_at?: string | null;
   can_pay: boolean;
   methods: PaymentMethod[];
   latest_payment?: CustomerPayment | null;
@@ -385,6 +401,14 @@ export const customerApi = {
   async getServicePayment(requestId: number): Promise<ServicePaymentInfo> {
     const res = await client.get<Envelope<ServicePaymentInfo>>(
       `/customer/service-requests/${requestId}/payment`,
+    );
+    return res.data.data;
+  },
+
+  /** Tell the admin the customer will pay in cash. Idempotent. */
+  async payInCash(requestId: number): Promise<ServicePaymentInfo> {
+    const res = await client.post<Envelope<ServicePaymentInfo>>(
+      `/customer/service-requests/${requestId}/pay-in-cash`,
     );
     return res.data.data;
   },

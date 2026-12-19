@@ -10,6 +10,7 @@ export type {
   PaymentStatus,
   ProviderProfile,
   ProviderWorkHistoryItem,
+  Shift,
   ServicePackage,
   ServicePaymentInfo,
   ServiceRequestStatus,

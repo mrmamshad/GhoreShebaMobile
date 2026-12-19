@@ -9,6 +9,7 @@ export {
 } from './usePackages';
 export {
   paymentQueryKeys,
+  usePayInCash,
   useServicePayment,
   useSubmitServicePayment,
 } from './usePayments';

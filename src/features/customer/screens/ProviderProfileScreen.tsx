@@ -12,10 +12,9 @@ import {
 } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import { useTranslation } from 'react-i18next';
 
 import { formatProviderLocation } from '@api';
-import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
+import { useServiceCategories } from '@features/auth/hooks';
 import {
   Card,
   DigitalIdCard,
@@ -40,10 +39,6 @@ import type { Review } from '@features/reviews';
 import type { CustomerOrdersStackParamList } from '@navigation/types';
 
 type Route = RouteProp<CustomerOrdersStackParamList, 'ProviderProfile'>;
-
-/** Title-case a registration-type key (nursing, cleaning, rent_a_car…). */
-const titleCase = (raw: string): string =>
-  raw.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 const initialsOf = (name: string): string => {
   const parts = name.trim().split(/\s+/).slice(0, 2);
@@ -199,7 +194,7 @@ const ReviewRow: React.FC<{ item: Review }> = ({ item }) => {
 
 export const ProviderProfileScreen: React.FC = () => {
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { labelFor } = useServiceCategories();
   const route = useRoute<Route>();
   const { providerId, serviceRequestId } = route.params;
   const [idCardOpen, setIdCardOpen] = useState(false);
@@ -303,10 +298,7 @@ export const ProviderProfileScreen: React.FC = () => {
                 SERVICES ({list.length})
               </Text>
               {list.map((typeKey, idx) => {
-                const match = PROVIDER_REGISTRATION_TYPES.find(
-                  opt => opt.value === typeKey,
-                );
-                const label = match ? t(match.labelKey) : titleCase(typeKey);
+                const label = labelFor(typeKey);
                 return (
                   <View
                     key={typeKey}

@@ -16,7 +16,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { customerApi } from '@features/customer/api';
 import type { CreateBookingPayload } from '@features/customer/api';
-import { customerQueryKeys, usePackage } from '@features/customer/hooks';
+import {
+  customerQueryKeys,
+  usePackage,
+  usePayInCash,
+} from '@features/customer/hooks';
 import { getApiErrorMessage } from '@shared/api';
 import {
   Button,
@@ -100,11 +104,15 @@ export const BookPackageScreen: React.FC = () => {
     [startDate, minStartDate],
   );
 
+  const [createdRequestId, setCreatedRequestId] = useState<number | null>(null);
+
+  const payInCashMutation = usePayInCash();
   const bookMutation = useMutation({
     mutationFn: (payload: CreateBookingPayload) =>
       customerApi.createBooking(payload),
-    onSuccess: () => {
+    onSuccess: created => {
       queryClient.invalidateQueries({ queryKey: customerQueryKeys.all });
+      setCreatedRequestId(created?.id ?? null);
       setSuccessVisible(true);
     },
   });
@@ -370,31 +378,99 @@ export const BookPackageScreen: React.FC = () => {
               Booking placed
             </Text>
             <Text style={[styles.successMessage, { color: theme.colors.text }]}>
-              Your service request has been submitted. You can track it in My
-              Orders.
+              {isBn
+                ? 'আপনার সার্ভিস রিকোয়েস্ট জমা হয়েছে। আপনি এখনই পেমেন্ট করতে পারেন অথবা ক্যাশে পরিশোধ করতে পারেন।'
+                : 'Your service request has been submitted. You can pay now or choose to pay in cash.'}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setSuccessVisible(false);
-                nav
-                  .getParent<NativeStackNavigationProp<CustomerTabParamList>>()
-                  ?.navigate('OrdersTab', { screen: 'MyOrders' } as never);
-              }}
-              style={({ pressed }) => [
-                styles.okBtn,
-                { opacity: pressed ? 0.6 : 1 },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.okText,
-                  { color: theme.colors.success, fontWeight: '700' },
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={payInCashMutation.isPending}
+                onPress={async () => {
+                  // Record the cash choice first so the admin sees it; if it
+                  // fails the customer can retry from the order page.
+                  if (createdRequestId) {
+                    try {
+                      await payInCashMutation.mutateAsync(createdRequestId);
+                    } catch {
+                      // Handled on the order detail screen.
+                    }
+                  }
+                  setSuccessVisible(false);
+                  if (createdRequestId) {
+                    nav
+                      .getParent<NativeStackNavigationProp<CustomerTabParamList>>()
+                      ?.navigate('OrdersTab', {
+                        screen: 'OrderDetail',
+                        params: { requestId: createdRequestId },
+                      } as never);
+                  } else {
+                    nav
+                      .getParent<NativeStackNavigationProp<CustomerTabParamList>>()
+                      ?.navigate('OrdersTab', { screen: 'MyOrders' } as never);
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.okBtn,
+                  {
+                    flex: 1,
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
+                    borderRadius: 10,
+                    paddingVertical: 10,
+                    alignItems: 'center',
+                    opacity: pressed ? 0.6 : 1,
+                  },
                 ]}
               >
-                OK
-              </Text>
-            </Pressable>
+                <Text
+                  style={[
+                    styles.okText,
+                    { color: theme.colors.text, fontWeight: '700' },
+                  ]}
+                >
+                  {isBn ? 'ক্যাশে পরিশোধ' : 'Pay in Cash'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setSuccessVisible(false);
+                  if (createdRequestId) {
+                    nav
+                      .getParent<NativeStackNavigationProp<CustomerTabParamList>>()
+                      ?.navigate('OrdersTab', {
+                        screen: 'Payment',
+                        params: { requestId: createdRequestId },
+                      } as never);
+                  } else {
+                    nav
+                      .getParent<NativeStackNavigationProp<CustomerTabParamList>>()
+                      ?.navigate('OrdersTab', { screen: 'MyOrders' } as never);
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.okBtn,
+                  {
+                    flex: 1,
+                    backgroundColor: theme.colors.primary,
+                    borderRadius: 10,
+                    paddingVertical: 10,
+                    alignItems: 'center',
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.okText,
+                    { color: '#ffffff', fontWeight: '700' },
+                  ]}
+                >
+                  {isBn ? 'পে নাও' : 'Pay Now'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>

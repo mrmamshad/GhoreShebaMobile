@@ -1,6 +1,6 @@
 {
   "name": "GhoreShebaMobile",
-  "version": "1.19.3",
+  "version": "1.19.4",
   "private": true,
   "scripts": {
     "android": "react-native run-android",

@@ -290,6 +290,9 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
     if (form.divisionId) data.append('division_id', String(form.divisionId));
     if (form.districtId) data.append('district_id', String(form.districtId));
     if (form.upazilaId) data.append('upazila_id', String(form.upazilaId));
+    for (const areaId of form.serviceAreaIds) {
+      data.append('service_area_ids[]', String(areaId));
+    }
     if (form.addressLine1.trim())
       data.append('address_line_1', form.addressLine1.trim());
     if (form.addressLine2.trim())

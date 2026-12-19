@@ -59,6 +59,8 @@ export interface RegistrationFormState {
   districtName: string;
   upazilaId: number | null;
   upazilaName: string;
+  serviceAreaIds: number[];
+  serviceAreaNames: string[];
   addressLine1: string;
   addressLine2: string;
   city: string;
@@ -94,6 +96,8 @@ export const emptyRegistrationForm: RegistrationFormState = {
   districtName: '',
   upazilaId: null,
   upazilaName: '',
+  serviceAreaIds: [],
+  serviceAreaNames: [],
   addressLine1: '',
   addressLine2: '',
   city: '',

@@ -43,6 +43,13 @@ const formatTime = (t?: string | null): string => {
   return `${hour12}:${mm} ${period}`;
 };
 
+/** Number of shift providers besides the primary assignee shown by name. */
+const extraShiftProviders = (item: CustomerServiceRequest): number => {
+  const ids = new Set((item.shifts ?? []).map(sh => sh.user_id));
+  if (item.assigned_user) ids.delete(item.assigned_user.id);
+  return item.assigned_user ? ids.size : 0;
+};
+
 export const MyOrdersScreen: React.FC = () => {
   const { theme } = useTheme();
   const nav =
@@ -120,6 +127,9 @@ export const MyOrdersScreen: React.FC = () => {
               {item.assigned_user ? (
                 <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
                   Provider: {item.assigned_user.name}
+                  {extraShiftProviders(item) > 0
+                    ? ` +${extraShiftProviders(item)}`
+                    : ''}
                 </Text>
               ) : (
                 <Text style={[styles.meta, { color: theme.colors.textMuted }]}>

@@ -21,6 +21,12 @@
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:windowBackground">#FFF9F5</item>
+        <!-- Android 12+ (API 31+) system splash override: removes the cropped
+             circular launcher icon flash so the app opens directly into Login. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">#FFF9F5</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/splash_transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="s">0</item>
 
         <!--
           Android 12+ (Material You) repaints selection handles with its own

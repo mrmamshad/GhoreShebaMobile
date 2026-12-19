@@ -51,3 +51,13 @@ export const useSubmitServicePayment = () => {
     },
   });
 };
+
+export const usePayInCash = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: number) => customerApi.payInCash(requestId),
+    onSuccess: (_data, requestId) => {
+      qc.invalidateQueries({ queryKey: paymentQueryKeys.detail(requestId) });
+    },
+  });
+};

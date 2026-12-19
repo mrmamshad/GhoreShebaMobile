@@ -6,6 +6,7 @@ import {
   Input,
   LocationHierarchyPicker,
   PhoneInputField,
+  ServiceAreaPicker,
 } from '@shared/components';
 import { useTheme } from '@shared/theme';
 
@@ -62,6 +63,15 @@ export const ContactStep: React.FC<Props> = ({
         divisionError={fieldErrors.division_id}
         districtError={fieldErrors.district_id}
         upazilaError={fieldErrors.upazila_id}
+      />
+
+      <ServiceAreaPicker
+        selectedIds={form.serviceAreaIds}
+        onChange={(ids, names) => {
+          onChange('serviceAreaIds', ids);
+          onChange('serviceAreaNames', names);
+        }}
+        error={fieldErrors.service_area_ids}
       />
 
       <Input

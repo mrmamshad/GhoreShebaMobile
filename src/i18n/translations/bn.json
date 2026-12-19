@@ -103,11 +103,10 @@
     "electric_work": "ইলেকট্রিক ওয়ার্ক",
     "rehab_movement_specialist": "রিহ্যাব ও মুভমেন্ট স্পেশালিস্ট",
     "medical_doctor": "মেডিকেল ডক্টর",
-    "helping_hands": "হেল্পিং হ্যান্ডস",
+    "medical_assistant": "মেডিকেল অ্যাসিস্ট্যান্ট",
     "caretaker": "কেয়ারটেকার",
     "tour_guide_foreign_visitors": "বিদেশি ভ্রমণকারীদের ট্যুর গাইড",
-    "tutor": "টিউটর",
-    "others": "অন্যান্য"
+    "tutor": "টিউটর"
   },
   "register": {
     "title": "প্রোভাইডার রেজিস্ট্রেশন",
@@ -128,7 +127,7 @@
       "helper": "আপনার পরিচয় দিন। এই তথ্যগুলি গ্রাহক ও অ্যাডমিন আপনার প্রোফাইলে দেখতে পাবেন।",
       "providerType": "অ্যাকাউন্টের ধরন",
       "providerTypeProvider": "সার্ভিস প্রোভাইডার",
-      "providerTypeProviderSub": "ব্যক্তিগত সেবাদাতা বা স্টাফ",
+      "providerTypeProviderSub": "একক ব্যক্তি",
       "providerTypePartner": "সার্ভিস পার্টনার",
       "providerTypePartnerSub": "প্রতিষ্ঠান বা এজেন্সি",
       "partnerName": "প্রতিষ্ঠান / পার্টনারের নাম",
@@ -191,6 +190,7 @@
       "nid": "জাতীয় পরিচয়পত্র (NID)",
       "nidFront": "NID কার্ড — সামনের দিক",
       "nidBack": "NID কার্ড — পেছনের দিক",
+      "license": "লাইসেন্স",
       "tradeLicense": "ট্রেড লাইসেন্স",
       "certificate": "একাডেমিক / পেশাগত সার্টিফিকেট",
       "required": "আবশ্যক",
@@ -473,5 +473,20 @@
     "call": "৯৯৯-এ কল",
     "cancel": "বাতিল",
     "fabLabel": "জরুরি সাহায্য"
+  },
+  "shifts": {
+    "title": "শিফট সূচি",
+    "summary": "মোট {{hours}} · {{count}} জন সেবাদাতা",
+    "provider": "সেবাদাতা",
+    "you": "আপনি",
+    "status": {
+      "active": "এখন ডিউটিতে",
+      "upcoming": "আসন্ন",
+      "done": "সম্পন্ন"
+    },
+    "yourShift": "আপনার শিফট: {{range}}",
+    "yourShifts": "আপনার শিফটসমূহ",
+    "memberNote": "আপনাকে একটি শিফটে নিযুক্ত করা হয়েছে। কাজের স্ট্যাটাস লিড সেবাদাতা পরিচালনা করবেন।",
+    "plusMore": "{{name}} +{{count}}"
   }
 }

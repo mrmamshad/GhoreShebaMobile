@@ -32,10 +32,14 @@ import {
   Card,
   ErrorState,
   LoadingSpinner,
+  MyShiftText,
   Screen,
+  ShiftScheduleCard,
   StatusPill,
 } from '@shared/components';
 import { useTheme } from '@shared/theme';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '@features/auth';
 import { useLanguage } from '@i18n/LanguageContext';
 import {
   calculateDistanceKm,
@@ -164,6 +168,8 @@ export const TaskDetailScreen: React.FC = () => {
 
   const { language } = useLanguage();
   const isBn = language === 'bn';
+  const { t } = useTranslation();
+  const { user: authUser } = useAuth();
 
   const [isJourneyActive, setIsJourneyActive] = useState(false);
   const [providerLocation, setProviderLocation] = useState<UserLocation | null>(null);
@@ -311,14 +317,21 @@ export const TaskDetailScreen: React.FC = () => {
 
   // Awaiting the provider's response — no start/complete allowed yet.
   // Legacy rows with `null` are treated as accepted (backwards compat).
-  const needsResponse = data.assignment_status === 'pending_response';
+  // A provider who only holds a shift (not the lead assignee) can view the
+  // job but every status / location action is lead-only on the server.
+  const isShiftMember = data.is_primary_assignee === false;
+  const shifts = data.shifts ?? [];
+  const needsResponse =
+    !isShiftMember && data.assignment_status === 'pending_response';
 
   // Providers can start any job that's queued to them ("pending" left over
   // from older data, or "assigned" which is the current normal state) —
   // but only after they've accepted the assignment.
   const canStart =
+    !isShiftMember &&
     !needsResponse && (data.status === 'pending' || data.status === 'assigned');
   const canComplete =
+    !isShiftMember &&
     !needsResponse &&
     (data.status === 'active' ||
       data.status === 'assigned' ||
@@ -419,6 +432,27 @@ export const TaskDetailScreen: React.FC = () => {
           </Text>
         </Card>
 
+        {isShiftMember ? (
+          <Card>
+            <Text style={[styles.body, { color: theme.colors.text }]}>
+              {t('shifts.memberNote')}
+            </Text>
+          </Card>
+        ) : null}
+
+        {data.my_shifts && data.my_shifts.length > 0 ? (
+          <Card>
+            <MyShiftText
+              shifts={data.my_shifts}
+              style={[styles.body, { color: theme.colors.primary }]}
+            />
+          </Card>
+        ) : null}
+
+        {shifts.length > 0 ? (
+          <ShiftScheduleCard shifts={shifts} currentUserId={authUser?.id} />
+        ) : null}
+
         {/* Patient card with quick actions */}
         <Card>
           <Text
@@ -484,7 +518,10 @@ export const TaskDetailScreen: React.FC = () => {
         </Card>
 
         {/* Live Journey Tracking Card */}
-        {data.status !== 'completed' && data.status !== 'cancelled' && !needsResponse ? (
+        {!isShiftMember &&
+        data.status !== 'completed' &&
+        data.status !== 'cancelled' &&
+        !needsResponse ? (
           <Card
             style={[
               styles.journeyCard,

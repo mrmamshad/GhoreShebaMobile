@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
   Linking,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,10 +23,15 @@ import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { formatProviderLocation } from '@api';
-import { PROVIDER_REGISTRATION_TYPES } from '@features/auth/lib/registrationTypes';
+import { useServiceCategories } from '@features/auth/hooks';
 import { customerApi } from '@features/customer/api';
 import { useLanguage } from '@i18n/LanguageContext';
-import { customerQueryKeys, useMyRequest, useServicePayment } from '@features/customer/hooks';
+import {
+  customerQueryKeys,
+  useMyRequest,
+  usePayInCash,
+  useServicePayment,
+} from '@features/customer/hooks';
 import {
   downloadInvoice,
   saveInvoiceToDevice,
@@ -41,6 +47,7 @@ import {
   ErrorState,
   LoadingSpinner,
   Screen,
+  ShiftScheduleCard,
   StatusPill,
 } from '@shared/components';
 import { useTheme } from '@shared/theme';
@@ -110,6 +117,7 @@ type Nav = NativeStackNavigationProp<
 export const OrderDetailScreen: React.FC = () => {
   const { theme } = useTheme();
   const { language } = useLanguage();
+  const { labelFor } = useServiceCategories();
   // Map our two-letter language code to a locale that `toLocaleDateString`
   // understands and gives good Bengali numerals / month names for.
   const locale = language === 'bn' ? 'bn-BD' : 'en-US';
@@ -179,7 +187,11 @@ export const OrderDetailScreen: React.FC = () => {
           ? theme.colors.warning
           : theme.colors.textMuted;
 
+  const payInCashMutation = usePayInCash();
+  const isBnLang = language === 'bn';
+
   const showPaymentCard =
+    data?.status === 'pending' ||
     data?.status === 'assigned' ||
     data?.status === 'active' ||
     isCompleted ||
@@ -205,11 +217,34 @@ export const OrderDetailScreen: React.FC = () => {
   // navigates to it. When the user returns from that screen, refetch
   // the order's own review so the "Your review" section flips to the
   // submitted state without a manual pull-to-refresh.
+  //
+  // The order and its payment are refetched on re-focus too (the first
+  // focus is skipped: the queries are already loading on mount), so a
+  // payment the admin marks as received shows up when the customer
+  // comes back to this screen instead of after the 30s cache expires.
+  const hasFocusedOnce = useRef(false);
+  const refetchPayment = paymentInfo.refetch;
   useFocusEffect(
     useCallback(() => {
       refetchMyReview();
-    }, [refetchMyReview]),
+      if (hasFocusedOnce.current) {
+        refetch();
+        refetchPayment();
+      }
+      hasFocusedOnce.current = true;
+    }, [refetchMyReview, refetch, refetchPayment]),
   );
+
+  // Pull-to-refresh: reload everything this screen shows.
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetch(), refetchPayment(), refetchMyReview()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetch, refetchPayment, refetchMyReview]);
 
   const { user } = useAuth();
   const [invoicePreviewOpen, setInvoicePreviewOpen] = useState(false);
@@ -278,6 +313,7 @@ export const OrderDetailScreen: React.FC = () => {
   const canCancel = data.status === 'pending' || data.status === 'active';
   const pkg = data.service_package;
   const provider = data.assigned_user;
+  const shifts = data.shifts ?? [];
   const hospital = data.assigned_hospital;
 
   const call = () => {
@@ -305,6 +341,14 @@ export const OrderDetailScreen: React.FC = () => {
           },
         ]}
         showsVerticalScrollIndicator
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[theme.colors.primary]}
+            tintColor={theme.colors.primary}
+          />
+        }
       >
         <Card>
           <View style={styles.headerRow}>
@@ -435,6 +479,21 @@ export const OrderDetailScreen: React.FC = () => {
           ) : null}
         </Card>
 
+        {shifts.length > 0 ? (
+          <ShiftScheduleCard
+            shifts={shifts}
+            onPressShift={(shift, avatarUrl) => {
+              // Same gate as the single-provider card: profile only while active.
+              if (data.status !== 'active' || !shift.user) return;
+              navigation.navigate('ProviderProfile', {
+                providerId: shift.user.id,
+                providerName: shift.user.name,
+                serviceRequestId: data.id,
+                avatarUrl: avatarUrl ?? undefined,
+              });
+            }}
+          />
+        ) : (
         <Card>
           <View style={styles.headerRow}>
             <Text
@@ -571,18 +630,7 @@ export const OrderDetailScreen: React.FC = () => {
                         ].filter((x): x is string => Boolean(x));
                   if (types.length === 0) return null;
                   const labelText = types
-                    .map(key => {
-                      const match = PROVIDER_REGISTRATION_TYPES.find(
-                        opt => opt.value === key,
-                      );
-                      return match
-                        ? match.value
-                            .replace(/[_-]/g, ' ')
-                            .replace(/\b\w/g, c => c.toUpperCase())
-                        : key
-                            .replace(/[_-]/g, ' ')
-                            .replace(/\b\w/g, c => c.toUpperCase());
-                    })
+                    .map(key => labelFor(key))
                     .join(' · ');
                   return (
                     <Text
@@ -638,6 +686,7 @@ export const OrderDetailScreen: React.FC = () => {
             </Text>
           )}
         </Card>
+        )}
 
         {hospital ? (
           <Card>
@@ -828,14 +877,66 @@ export const OrderDetailScreen: React.FC = () => {
             ) : null}
 
             {paymentInfo.data?.can_pay ? (
-              <Button
-                title="Pay now"
-                onPress={() =>
-                  navigation.navigate('Payment', {
-                    requestId: route.params.requestId,
-                  })
-                }
-              />
+              <View style={{ gap: 10 }}>
+                {paymentInfo.data?.payment_preference === 'cash' ? (
+                  <Text
+                    style={[
+                      styles.paymentHint,
+                      { color: theme.colors.textMuted },
+                    ]}
+                  >
+                    {isBnLang
+                      ? 'আপনি ক্যাশে পরিশোধ বেছে নিয়েছেন। আমাদের টিম ক্যাশ সংগ্রহ করবে। আপনি চাইলে এখনও Pay Now দিয়ে অনলাইনে পেমেন্ট করতে পারবেন।'
+                      : 'You chose to pay in cash. Our team will collect it. You can still pay online with Pay Now.'}
+                  </Text>
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title="Pay Now"
+                      onPress={() =>
+                        navigation.navigate('Payment', {
+                          requestId: route.params.requestId,
+                        })
+                      }
+                    />
+                  </View>
+                  {paymentInfo.data?.payment_preference !== 'cash' ? (
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        title={isBnLang ? 'ক্যাশে পরিশোধ' : 'Pay in Cash'}
+                        variant="outline"
+                        disabled={payInCashMutation.isPending}
+                        onPress={() => {
+                          payInCashMutation.mutate(route.params.requestId, {
+                            onSuccess: () =>
+                              Toast.show({
+                                type: 'success',
+                                text1: isBnLang
+                                  ? 'ক্যাশে পরিশোধ'
+                                  : 'Pay in Cash',
+                                text2: isBnLang
+                                  ? 'আমাদের টিমকে জানানো হয়েছে।'
+                                  : 'Our team has been notified.',
+                              }),
+                            onError: err =>
+                              Toast.show({
+                                type: 'error',
+                                text1: isBnLang
+                                  ? 'ক্যাশে পরিশোধ নির্বাচন করা যায়নি'
+                                  : 'Could not select Pay in Cash',
+                                text2: getApiErrorMessage(
+                                  err,
+                                  'Please try again.',
+                                ),
+                              }),
+                          });
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              </View>
             ) : paymentInfo.data?.latest_payment ? (
               <Button
                 title="View payment"

@@ -55,7 +55,11 @@ export const DocumentsStep: React.FC<Props> = ({ form, onChange }) => {
         onChange={file => setDocument('nid_back', file)}
       />
       <DocumentPickerField
-        label={t('register.documents.tradeLicense')}
+        label={
+          form.providerType === 'partner'
+            ? t('register.documents.tradeLicense')
+            : t('register.documents.license')
+        }
         value={form.documents.trade_license}
         onChange={file => setDocument('trade_license', file)}
       />

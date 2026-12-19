@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   PaginatedList,
+  MyShiftText,
   Screen,
   StatusPill,
 } from '@shared/components';
@@ -170,8 +171,9 @@ const TaskRow: React.FC<TaskRowProps> = ({ item, onOpen }) => {
   // (first-accept-wins) jobs the same in the UI — both need an
   // Accept/Reject decision from the provider before work can start.
   const needsResponse =
-    item.assignment_status === 'pending_response' ||
-    item.assignment_status === 'broadcast_pool';
+    item.is_primary_assignee !== false &&
+    (item.assignment_status === 'pending_response' ||
+      item.assignment_status === 'broadcast_pool');
 
   const submitReject = (reason?: string) => {
     rejectMutation.mutate(
@@ -263,6 +265,10 @@ const TaskRow: React.FC<TaskRowProps> = ({ item, onOpen }) => {
           Start: {item.start_date}
           {item.start_time ? ` • ${item.start_time}` : ''}
         </Text>
+        <MyShiftText
+          shifts={item.my_shifts}
+          style={[styles.meta, { color: theme.colors.primary }]}
+        />
 
         {/* Inline Accept / Reject shown only when the assignment is
             awaiting a response. Once accepted, this whole block is

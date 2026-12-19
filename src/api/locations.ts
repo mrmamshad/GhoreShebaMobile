@@ -6,6 +6,11 @@ export interface GeoOption {
   bn_name?: string | null;
 }
 
+export interface ServiceAreaOption {
+  id: number;
+  name: string;
+}
+
 export interface ProviderLocationLike {
   location_label?: string | null;
   division_name?: string | null;
@@ -65,5 +70,15 @@ export const locationsApi = {
   getUpazilas: async (districtId: number): Promise<GeoOption[]> => {
     const res = await client.get<GeoOption[]>(`/locations/upazilas/${districtId}`);
     return Array.isArray(res.data) ? res.data : [];
+  },
+
+  getServiceAreas: async (): Promise<ServiceAreaOption[]> => {
+    const res = await client.get<{ success?: boolean; data?: ServiceAreaOption[] } | ServiceAreaOption[]>(
+      '/service-areas',
+    );
+    if (Array.isArray(res.data)) {
+      return res.data;
+    }
+    return Array.isArray(res.data?.data) ? res.data.data : [];
   },
 };

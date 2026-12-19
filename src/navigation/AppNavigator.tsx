@@ -73,6 +73,22 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ navigationRef }) => {
         return;
       }
 
+      // Provider was removed from a shift or the admin cancelled their
+      // assignment: the job is no longer openable, so
+      // refresh caches and land on the notification list instead of TaskDetail.
+      if (
+        dataType === 'assignment.shift_removed' ||
+        dataType === 'assignment.cancelled'
+      ) {
+        qc.invalidateQueries({ queryKey: providerQueryKeys.all });
+        if (!navigationRef.current?.isReady()) return;
+        navigationRef.current.navigate('Provider', {
+          screen: 'TodayTab',
+          params: { screen: 'Notifications' },
+        } as never);
+        return;
+      }
+
       if (dataType === 'order.assigned' || dataType === 'order.accepted') {
         qc.invalidateQueries({ queryKey: customerQueryKeys.all });
         if (!navigationRef.current?.isReady()) return;
@@ -83,6 +99,9 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ navigationRef }) => {
             params: {
               screen: 'OrderDetail',
               params: { requestId },
+              // Keep MyOrders underneath so the detail opened from a push
+              // has a back button to the order list.
+              initial: false,
             },
           } as never);
         } else {
@@ -129,7 +148,9 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ navigationRef }) => {
       const dataType = (msg.data as Record<string, string> | undefined)?.type;
       if (
         dataType === 'assignment.pending' ||
-        dataType === 'assignment.assigned'
+        dataType === 'assignment.assigned' ||
+        dataType === 'assignment.shift_removed' ||
+        dataType === 'assignment.cancelled'
       ) {
         qc.invalidateQueries({ queryKey: providerQueryKeys.all });
       } else if (

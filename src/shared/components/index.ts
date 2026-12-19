@@ -29,3 +29,6 @@ export type {
 export { DigitalIdCard } from '@components/common/DigitalIdCard';
 export type { DigitalIdCardProps } from '@components/common/DigitalIdCard';
 export { PaymentQrCard } from '@components/common/PaymentQrCard';
+export { ServiceAreaPicker } from '@components/common/ServiceAreaPicker';
+export type { ServiceAreaPickerProps } from '@components/common/ServiceAreaPicker';
+export { ShiftScheduleCard, MyShiftText } from '@components/common/ShiftScheduleCard';

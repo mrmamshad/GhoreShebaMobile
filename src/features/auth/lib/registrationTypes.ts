@@ -52,8 +52,8 @@ export const PROVIDER_REGISTRATION_TYPES: readonly RegistrationTypeOption[] = [
     labelKey: 'providerRegisterTypes.medical_doctor',
   },
   {
-    value: 'helping_hands',
-    labelKey: 'providerRegisterTypes.helping_hands',
+    value: 'medical_assistant',
+    labelKey: 'providerRegisterTypes.medical_assistant',
   },
   {
     value: 'caretaker',
@@ -67,7 +67,6 @@ export const PROVIDER_REGISTRATION_TYPES: readonly RegistrationTypeOption[] = [
     value: 'tutor',
     labelKey: 'providerRegisterTypes.tutor',
   },
-  { value: 'others', labelKey: 'providerRegisterTypes.others' },
 ] as const;
 
 /** Type of any allowed `registration_type` string. */
