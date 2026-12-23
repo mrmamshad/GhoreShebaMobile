@@ -163,7 +163,8 @@ const styles = StyleSheet.create({
   },
   stepColumn: {
     alignItems: 'center',
-    width: 64,
+    // Five steps have to fit a 360dp wide phone.
+    width: 62,
   },
   circle: {
     width: CIRCLE_SIZE,
@@ -177,16 +178,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   stepLabel: {
-    fontSize: 11,
+    fontSize: 10,
     marginTop: 6,
-    letterSpacing: 0.2,
     textAlign: 'center',
   },
   connector: {
     flex: 1,
     height: 2,
     marginTop: CIRCLE_SIZE / 2 - 1,
-    marginHorizontal: 4,
+    marginHorizontal: 0,
     borderRadius: 1,
   },
   editingPill: {

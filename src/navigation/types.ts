@@ -97,6 +97,7 @@ export type ProviderProfileStackParamList = {
   Wallet: undefined;
   MyIdCard: undefined;
   EditProfile: undefined;
+  PayoutAccounts: undefined;
   Settings: undefined;
   ChangePassword: undefined;
 };

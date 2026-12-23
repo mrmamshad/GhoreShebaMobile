@@ -1,3 +1,9 @@
+import {
+  PAYOUT_METHODS,
+  type PayoutAccounts,
+  type PayoutDetails,
+  type PayoutMethod,
+} from '@features/payout/payoutAccounts';
 import { client } from '@api';
 import type { ApiListResponse, ApiMeta } from '@app-types/api';
 import type {
@@ -96,7 +102,17 @@ interface ListEnvelope<T> {
   };
 }
 
-export type WithdrawalMethod = 'bkash' | 'nagad' | 'bank';
+export type WithdrawalMethod = PayoutMethod;
+
+export interface SavedPayoutAccounts {
+  default_method: PayoutMethod | null;
+  accounts: PayoutAccounts;
+}
+
+export interface SavePayoutAccountsPayload {
+  default_payout_method: PayoutMethod;
+  payout_accounts: PayoutAccounts;
+}
 
 export interface ProviderWallet {
   commission_rate: number;
@@ -154,6 +170,9 @@ export interface WithdrawalPayload {
   method: WithdrawalMethod;
   account_number: string;
   account_name?: string;
+  bank_name?: string;
+  branch_name?: string;
+  routing_number?: string;
 }
 
 export interface ProviderVisit {
@@ -233,6 +252,32 @@ function buildMeta(
     total: num(meta.total ?? source.total, fallbackCount),
   };
 }
+
+interface RawPayoutAccounts {
+  default_method: PayoutMethod | null;
+  accounts: Partial<
+    Record<PayoutMethod, Record<keyof PayoutDetails, string | null>>
+  >;
+}
+
+/** Form fields need strings, the API sends null for blank ones. */
+const toSavedPayoutAccounts = (
+  raw: RawPayoutAccounts,
+): SavedPayoutAccounts => {
+  const accounts: PayoutAccounts = {};
+  for (const method of PAYOUT_METHODS) {
+    const row = raw.accounts[method];
+    if (!row) continue;
+    accounts[method] = {
+      account_number: row.account_number ?? '',
+      account_name: row.account_name ?? '',
+      bank_name: row.bank_name ?? '',
+      branch_name: row.branch_name ?? '',
+      routing_number: row.routing_number ?? '',
+    };
+  }
+  return { default_method: raw.default_method, accounts };
+};
 
 export const providerApi = {
   async listTasks(
@@ -414,6 +459,23 @@ export const providerApi = {
       { params: { page, per_page: perPage } },
     );
     return { items: res.data.data ?? [], meta: res.data.meta };
+  },
+
+  async getPayoutAccounts(): Promise<SavedPayoutAccounts> {
+    const res = await client.get<Envelope<RawPayoutAccounts>>(
+      '/provider/payout-accounts',
+    );
+    return toSavedPayoutAccounts(res.data.data);
+  },
+
+  async savePayoutAccounts(
+    payload: SavePayoutAccountsPayload,
+  ): Promise<SavedPayoutAccounts> {
+    const res = await client.put<Envelope<RawPayoutAccounts>>(
+      '/provider/payout-accounts',
+      payload,
+    );
+    return toSavedPayoutAccounts(res.data.data);
   },
 
   async requestWithdrawal(

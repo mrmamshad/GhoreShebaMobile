@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -92,6 +93,7 @@ const ActionRow: React.FC<ActionRowProps> = ({ label, hint, onPress }) => {
 };
 
 export const ProviderProfileScreen: React.FC = () => {
+  const { t } = useTranslation();
   const { user, logout, refreshUser } = useAuth();
   const { theme } = useTheme();
   const { labelFor } = useServiceCategories();
@@ -384,8 +386,13 @@ export const ProviderProfileScreen: React.FC = () => {
             />
             <ActionRow
               label="Edit profile"
-              hint="Update your profile photo."
+              hint="Update your profile photo and payment details."
               onPress={() => navigation.navigate('EditProfile')}
+            />
+            <ActionRow
+              label={t('payout.title')}
+              hint={t('payout.menuHint')}
+              onPress={() => navigation.navigate('PayoutAccounts')}
             />
             <ActionRow
               label="Settings"

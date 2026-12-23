@@ -7,6 +7,8 @@
  * back and forth without losing anything they've typed.
  */
 
+import type { PayoutAccounts, PayoutMethod } from '@features/payout';
+
 export type Gender = 'male' | 'female' | 'other';
 export type ProviderType = 'provider' | 'partner';
 
@@ -77,6 +79,10 @@ export interface RegistrationFormState {
    * uploaded as multipart field `selfie` alongside the documents.
    */
   selfie?: PickedFile;
+
+  // Step 4 — Payment. The selected method becomes the main one.
+  payoutMethod: PayoutMethod;
+  payoutAccounts: PayoutAccounts;
 }
 
 export const emptyRegistrationForm: RegistrationFormState = {
@@ -106,6 +112,8 @@ export const emptyRegistrationForm: RegistrationFormState = {
   emergencyPhone: '',
   documents: {},
   selfie: undefined,
+  payoutMethod: 'bkash',
+  payoutAccounts: {},
 };
 
 export const REQUIRED_DOCUMENT_SLOTS: DocumentSlot[] = [

@@ -17,6 +17,8 @@ export {
   useWalletTransactions,
   useWithdrawals,
   useRequestWithdrawal,
+  usePayoutAccounts,
+  useSavePayoutAccounts,
   flattenTransactions,
   WALLET_PAGE_SIZE,
 } from './useWallet';

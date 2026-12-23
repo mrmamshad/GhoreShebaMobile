@@ -7,6 +7,7 @@ import {
 
 import { providerApi } from '@features/provider/api';
 import type {
+  SavePayoutAccountsPayload,
   WalletTransaction,
   WithdrawalPayload,
 } from '@features/provider/api';
@@ -17,6 +18,8 @@ export const walletQueryKeys = {
   transactions: () => ['provider', 'wallet', 'transactions'] as const,
   withdrawals: () => ['provider', 'wallet', 'withdrawals'] as const,
 };
+
+const payoutAccountsKey = ['provider', 'payout-accounts'] as const;
 
 export const WALLET_PAGE_SIZE = 20;
 
@@ -53,6 +56,23 @@ export const useWithdrawals = (enabled = true) =>
       last.meta?.has_more ? last.meta.current_page + 1 : undefined,
     enabled,
   });
+
+/** Saved bKash / Nagad / bank details. */
+export const usePayoutAccounts = () =>
+  useQuery({
+    queryKey: payoutAccountsKey,
+    queryFn: providerApi.getPayoutAccounts,
+    staleTime: 30_000,
+  });
+
+export const useSavePayoutAccounts = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SavePayoutAccountsPayload) =>
+      providerApi.savePayoutAccounts(payload),
+    onSuccess: data => qc.setQueryData(payoutAccountsKey, data),
+  });
+};
 
 export const useRequestWithdrawal = () => {
   const qc = useQueryClient();

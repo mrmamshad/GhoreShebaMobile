@@ -4,6 +4,8 @@ export type {
   ListTasksParams,
   ProviderServiceRequest,
   ProviderWallet,
+  SavedPayoutAccounts,
+  SavePayoutAccountsPayload,
   TodaySnapshot,
   WalletPage,
   WalletTransaction,

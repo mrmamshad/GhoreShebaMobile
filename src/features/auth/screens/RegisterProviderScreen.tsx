@@ -12,6 +12,12 @@ import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { authApi } from '@api';
+import {
+  findPayoutProblem,
+  isPayoutFilled,
+  payoutPayload,
+  type PayoutDetails,
+} from '@features/payout';
 import { getApiErrorMessage, normalizeApiError } from '@shared/api';
 import { Button, Card, Screen } from '@shared/components';
 import { createRateLimiter, isValidEmail, logger } from '@shared/lib';
@@ -24,6 +30,7 @@ import { TermsAgreementSection } from '../components/TermsAgreementSection';
 import { BasicInfoStep } from './register/BasicInfoStep';
 import { ContactStep } from './register/ContactStep';
 import { DocumentsStep } from './register/DocumentsStep';
+import { PaymentStep } from './register/PaymentStep';
 import { ReviewStep } from './register/ReviewStep';
 import {
   REQUIRED_DOCUMENT_SLOTS,
@@ -36,7 +43,7 @@ import {
  *
  * Structure:
  *   Header       — Title + subtitle
- *   Stepper      — 1) Basic → 2) Contact → 3) Documents → 4) Review
+ *   Stepper      — 1) Basic → 2) Contact → 3) Documents → 4) Payment → 5) Review
  *   Body (Card)  — The current step's inputs
  *   Footer       — Back / Next (or Submit on the final step)
  *
@@ -66,7 +73,7 @@ function isValidPhone(value: string): boolean {
   return /^\+?\d{8,15}$/.test(value.replace(/[\s-]/g, ''));
 }
 
-type StepKey = 'basic' | 'contact' | 'documents' | 'review';
+type StepKey = 'basic' | 'contact' | 'documents' | 'payment' | 'review';
 
 // Which fields belong to which step — used when the server returns
 // validation errors so we can jump the user back to the offending step.
@@ -115,6 +122,8 @@ const OPTIONAL_ON_CLIENT = new Set<string>([
   'documents.certificate',
 ]);
 
+const PAYMENT_STEP = 3;
+
 export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -149,6 +158,11 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
         key: 'documents',
         label: t('register.steps.documents'),
         title: t('register.documents.title'),
+      },
+      {
+        key: 'payment',
+        label: t('register.steps.payment'),
+        title: t('payout.title'),
       },
       {
         key: 'review',
@@ -242,6 +256,14 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
         return null;
       }
 
+      if (index === PAYMENT_STEP) {
+        // Optional, but whatever was started has to be complete.
+        const problem = findPayoutProblem(form.payoutAccounts);
+        return problem
+          ? `${t(`payout.${problem.method}`)}: ${t(problem.error)}`
+          : null;
+      }
+
       return null;
     },
     [form, t],
@@ -333,6 +355,16 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
       } as unknown as Blob);
     }
 
+    const payouts = payoutPayload(form.payoutAccounts);
+    for (const [method, details] of Object.entries(payouts)) {
+      for (const [key, value] of Object.entries(details as PayoutDetails)) {
+        if (value) data.append(`payout_accounts[${method}][${key}]`, value);
+      }
+    }
+    if (isPayoutFilled(form.payoutAccounts[form.payoutMethod])) {
+      data.append('default_payout_method', form.payoutMethod);
+    }
+
     return data;
   }, [form]);
 
@@ -397,7 +429,9 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
 
           anyRealErrors = true;
           nextFieldErrors[field] = first;
-          const stepIdx = STEP_FOR_FIELD[field];
+          const stepIdx = field.includes('payout')
+            ? PAYMENT_STEP
+            : STEP_FOR_FIELD[field];
           if (jumpTo === null && typeof stepIdx === 'number') {
             jumpTo = stepIdx;
           }
@@ -461,6 +495,8 @@ export const RegisterProviderScreen: React.FC<Props> = ({ navigation }) => {
         );
       case 'documents':
         return <DocumentsStep form={form} onChange={updateField} />;
+      case 'payment':
+        return <PaymentStep form={form} onChange={updateField} />;
       case 'review':
         return (
           <>

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -48,6 +49,7 @@ const InfoRow: React.FC<{ label: string; value: string }> = ({
 
 export const EditProviderProfileScreen: React.FC = () => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
   const { user, setUser } = useAuth();
 
@@ -128,7 +130,7 @@ export const EditProviderProfileScreen: React.FC = () => {
               style={[styles.lockHint, { color: theme.colors.textMuted }]}
             >
               These details can only be changed by the Ghore Seba admin. You
-              can update your profile photo below.
+              can update your profile photo and payment details below.
             </Text>
           </Card>
 
@@ -153,6 +155,31 @@ export const EditProviderProfileScreen: React.FC = () => {
               </Text>
             </View>
           ) : null}
+
+          <Card>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('PayoutAccounts')}
+              style={({ pressed }) => [
+                styles.payoutRow,
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <View style={styles.flex}>
+                <Text style={[styles.infoValue, { color: theme.colors.text }]}>
+                  {t('payout.title')}
+                </Text>
+                <Text
+                  style={[styles.payoutHint, { color: theme.colors.textMuted }]}
+                >
+                  {t('payout.menuHint')}
+                </Text>
+              </View>
+              <Text style={[styles.chev, { color: theme.colors.textMuted }]}>
+                ›
+              </Text>
+            </Pressable>
+          </Card>
 
           <Card>
             <SelfieField
@@ -241,6 +268,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
+  payoutRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  payoutHint: { fontSize: 12, marginTop: 2 },
+  chev: { fontSize: 22 },
   lockHint: {
     marginTop: 10,
     fontSize: 12,

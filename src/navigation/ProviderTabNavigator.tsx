@@ -11,6 +11,7 @@ import { CompleteTaskScreen } from '@features/provider/screens/CompleteTaskScree
 import { EditProviderProfileScreen } from '@features/provider/screens/EditProviderProfileScreen';
 import { MyIdCardScreen } from '@features/provider/screens/MyIdCardScreen';
 import { JobsScreen } from '@features/provider/screens/JobsScreen';
+import { PayoutAccountsScreen } from '@features/provider/screens/PayoutAccountsScreen';
 import { ProviderProfileScreen } from '@features/provider/screens/ProviderProfileScreen';
 import { ProviderWalletScreen } from '@features/provider/screens/ProviderWalletScreen';
 import { ProviderSettingsScreen } from '@features/provider/screens/ProviderSettingsScreen';
@@ -166,6 +167,7 @@ const ScheduleNavigator = () => {
 
 const ProfileNavigator = () => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   return (
     <ProfileStack.Navigator
       screenOptions={{
@@ -192,6 +194,11 @@ const ProfileNavigator = () => {
         name="EditProfile"
         component={EditProviderProfileScreen}
         options={{ title: 'Edit profile' }}
+      />
+      <ProfileStack.Screen
+        name="PayoutAccounts"
+        component={PayoutAccountsScreen}
+        options={{ title: t('payout.title') }}
       />
       <ProfileStack.Screen
         name="Settings"

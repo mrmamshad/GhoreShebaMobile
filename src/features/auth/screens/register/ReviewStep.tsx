@@ -2,6 +2,11 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import {
+  PAYOUT_METHODS,
+  isPayoutFilled,
+  payoutPayload,
+} from '@features/payout';
 import { useTheme } from '@shared/theme';
 
 import { useServiceCategories } from '../../hooks/useServiceCategories';
@@ -25,7 +30,7 @@ function formatDob(iso: string): string {
 }
 
 /**
- * Step 4 — read-only summary of everything the user has entered.
+ * Step 5 — read-only summary of everything the user has entered.
  * "Edit" buttons in each section jump back to the relevant step so the
  * user can fix mistakes without having to click Back three times.
  */
@@ -61,6 +66,11 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
       })
       .join(', ');
   })();
+
+  const payouts = payoutPayload(form.payoutAccounts);
+  const filledMethods = PAYOUT_METHODS.filter(key =>
+    isPayoutFilled(payouts[key]),
+  );
 
   return (
     <View>
@@ -207,6 +217,26 @@ export const ReviewStep: React.FC<Props> = ({ form, onEditStep }) => {
           </Text>
         )}
       </View>
+
+      {/* ---------- Payment ---------- */}
+      <SectionHeader
+        title={t('payout.title')}
+        onEdit={() => onEditStep(3)}
+        editLabel={t('register.review.edit')}
+      />
+      {filledMethods.length === 0 ? (
+        <SummaryRow label={t('payout.method')} value={dash} />
+      ) : (
+        filledMethods.map(key => (
+          <SummaryRow
+            key={key}
+            label={t(`payout.${key}`)}
+            value={[payouts[key]?.bank_name, payouts[key]?.account_number]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+        ))
+      )}
     </View>
   );
 };

@@ -13,13 +13,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { useTranslation } from 'react-i18next';
 
+import {
+  EMPTY_PAYOUT_DETAILS,
+  PayoutAccountFields,
+  cleanPayoutDetails,
+  isPayoutFilled,
+  payoutError,
+  type PayoutAccounts,
+  type PayoutMethod,
+} from '@features/payout';
 import type {
   WalletTransaction,
-  WithdrawalMethod,
   WithdrawalRequestItem,
 } from '@features/provider/api';
 import {
   flattenTransactions,
+  usePayoutAccounts,
   useRequestWithdrawal,
   useWallet,
   useWalletTransactions,
@@ -85,16 +94,19 @@ export const ProviderWalletScreen: React.FC = () => {
   const transactions = useWalletTransactions();
   const withdrawals = useWithdrawals();
   const requestWithdrawal = useRequestWithdrawal();
+  const payout = usePayoutAccounts();
 
   const [refreshing, setRefreshing] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<WithdrawalMethod>('bkash');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountName, setAccountName] = useState('');
+  const [pickedMethod, setPickedMethod] = useState<PayoutMethod | null>(null);
+  // Changes typed here apply to this withdrawal only, not to the profile.
+  const [edits, setEdits] = useState<PayoutAccounts>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const summary = wallet.data;
+  const accounts: PayoutAccounts = { ...payout.data?.accounts, ...edits };
+  const method = pickedMethod ?? payout.data?.default_method ?? 'bkash';
   const txItems = useMemo(
     () => flattenTransactions(transactions.data?.pages),
     [transactions.data],
@@ -120,9 +132,8 @@ export const ProviderWalletScreen: React.FC = () => {
   const openWithdraw = () => {
     setFormError(null);
     setAmount('');
-    setMethod('bkash');
-    setAccountNumber('');
-    setAccountName('');
+    setPickedMethod(null);
+    setEdits({});
     setWithdrawOpen(true);
   };
 
@@ -140,18 +151,24 @@ export const ProviderWalletScreen: React.FC = () => {
       setFormError(t('providerWallet.insufficient'));
       return;
     }
-    if (!accountNumber.trim()) {
-      setFormError(t('providerWallet.accountRequired'));
+    const details = accounts[method] ?? EMPTY_PAYOUT_DETAILS;
+    const detailsError = payoutError(method, details);
+    if (detailsError) {
+      setFormError(t(detailsError));
       return;
     }
+    const clean = cleanPayoutDetails(method, details);
 
     setFormError(null);
     requestWithdrawal.mutate(
       {
         amount: value,
         method,
-        account_number: accountNumber.trim(),
-        account_name: accountName.trim() || undefined,
+        account_number: clean.account_number,
+        account_name: clean.account_name || undefined,
+        bank_name: clean.bank_name || undefined,
+        branch_name: clean.branch_name || undefined,
+        routing_number: clean.routing_number || undefined,
       },
       {
         onSuccess: () => {
@@ -377,61 +394,22 @@ export const ProviderWalletScreen: React.FC = () => {
                 placeholder="100"
               />
 
-              <Text
-                style={[styles.fieldLabel, { color: theme.colors.textMuted }]}
-              >
-                {t('providerWallet.method')}
-              </Text>
-              <View style={styles.methodRow}>
-                {(['bkash', 'nagad', 'bank'] as WithdrawalMethod[]).map(key => {
-                  const active = method === key;
-                  return (
-                    <Pressable
-                      key={key}
-                      accessibilityRole="button"
-                      onPress={() => setMethod(key)}
-                      style={[
-                        styles.methodChip,
-                        {
-                          borderColor: active
-                            ? theme.colors.primary
-                            : theme.colors.border,
-                          backgroundColor: active
-                            ? theme.colors.primary + '12'
-                            : theme.colors.surface,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.methodText,
-                          {
-                            color: active
-                              ? theme.colors.primary
-                              : theme.colors.text,
-                          },
-                        ]}
-                      >
-                        {t(`providerWallet.${key}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Input
-                label={t('providerWallet.accountNumber')}
-                value={accountNumber}
-                onChangeText={setAccountNumber}
-                // bKash / Nagad accounts are phone numbers; bank ones may not be.
-                keyboardType={method === 'bank' ? 'default' : 'number-pad'}
-                autoCapitalize="none"
+              <PayoutAccountFields
+                method={method}
+                onMethodChange={next => {
+                  setPickedMethod(next);
+                  setFormError(null);
+                }}
+                accounts={accounts}
+                onChange={(key, details) =>
+                  setEdits(prev => ({ ...prev, [key]: details }))
+                }
               />
-              <Input
-                label={t('providerWallet.accountName')}
-                value={accountName}
-                onChangeText={setAccountName}
-              />
+              {payout.data && !isPayoutFilled(payout.data.accounts[method]) ? (
+                <Text style={[styles.tip, { color: theme.colors.textMuted }]}>
+                  {t('payout.withdrawTip')}
+                </Text>
+              ) : null}
 
               {formError ? (
                 <Text style={[styles.error, { color: theme.colors.danger }]}>
@@ -718,21 +696,7 @@ const styles = StyleSheet.create({
   sheetBody: { gap: 10 },
   sheetTitle: { fontSize: 20, fontWeight: '800' },
   sheetSubtitle: { fontSize: 12, marginBottom: 6 },
-  fieldLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.2,
-    marginTop: 4,
-  },
-  methodRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
-  methodChip: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  methodText: { fontSize: 13, fontWeight: '600' },
+  tip: { fontSize: 12, lineHeight: 17 },
   error: { fontSize: 12, marginTop: 4 },
   sheetActions: {
     flexDirection: 'row',
