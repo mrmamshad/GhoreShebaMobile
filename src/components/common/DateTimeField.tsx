@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@shared/theme';
 
@@ -148,6 +149,7 @@ export const DateTimeField: React.FC<Props> = ({
   daysAhead = 30,
 }) => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
 
   const displayText = formatDisplay(mode, value);
@@ -285,6 +287,8 @@ export const DateTimeField: React.FC<Props> = ({
                 backgroundColor: theme.colors.surface,
                 borderTopLeftRadius: theme.radius.xl,
                 borderTopRightRadius: theme.radius.xl,
+                // Keep the footer above the navigation bar (Android 15+).
+                paddingBottom: insets.bottom + 20,
               },
             ]}
           >
@@ -518,7 +522,6 @@ const styles = StyleSheet.create({
   sheet: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 20,
     maxHeight: '85%',
   },
   grabber: {

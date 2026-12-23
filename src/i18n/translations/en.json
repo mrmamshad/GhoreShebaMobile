@@ -415,6 +415,7 @@
     "categoryAdjustment": "Adjustment",
     "jobAmount": "Job amount",
     "job": "Job",
+    "yourShare": "Your share (1 of {{count}} providers)",
     "yourEarning": "Your earning",
     "companyCommission": "Company commission",
     "customer": "Customer"

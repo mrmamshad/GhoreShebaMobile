@@ -113,6 +113,10 @@ export interface WalletTransaction {
   category: string;
   amount: string | number;
   gross_amount?: string | number | null;
+  /** Whole package price, when the job was shared between providers. */
+  job_total?: string | number | null;
+  /** How many providers the job price was divided between. */
+  split_count?: number | null;
   balance_after: string | number;
   reference_type?: string | null;
   reference_id?: number | null;

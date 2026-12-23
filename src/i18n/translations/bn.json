@@ -414,6 +414,7 @@
     "categoryAdjustment": "সমন্বয়",
     "jobAmount": "কাজের পরিমাণ",
     "job": "কাজ",
+    "yourShare": "আপনার ভাগ ({{count}} জনের মধ্যে)",
     "yourEarning": "আপনার আয়",
     "companyCommission": "কোম্পানির কমিশন",
     "customer": "গ্রাহক"

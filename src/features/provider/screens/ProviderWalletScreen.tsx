@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   RefreshControl,
@@ -8,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { useTranslation } from 'react-i18next';
 
@@ -76,6 +78,7 @@ const isCredit = (tx: WalletTransaction): boolean =>
 
 export const ProviderWalletScreen: React.FC = () => {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
   const wallet = useWallet();
@@ -203,7 +206,9 @@ export const ProviderWalletScreen: React.FC = () => {
       >
         {/* Balance card */}
         <Card style={styles.balanceCard}>
-          <Text style={[styles.balanceLabel, { color: theme.colors.textMuted }]}>
+          <Text
+            style={[styles.balanceLabel, { color: theme.colors.textMuted }]}
+          >
             {t('providerWallet.balance')}
           </Text>
           <Text style={[styles.balanceValue, { color: theme.colors.text }]}>
@@ -212,7 +217,9 @@ export const ProviderWalletScreen: React.FC = () => {
 
           <View style={styles.metaRow}>
             <View style={styles.metaCol}>
-              <Text style={[styles.metaLabel, { color: theme.colors.textMuted }]}>
+              <Text
+                style={[styles.metaLabel, { color: theme.colors.textMuted }]}
+              >
                 {t('providerWallet.pending')}
               </Text>
               <Text style={[styles.metaValue, { color: theme.colors.text }]}>
@@ -220,7 +227,9 @@ export const ProviderWalletScreen: React.FC = () => {
               </Text>
             </View>
             <View style={styles.metaCol}>
-              <Text style={[styles.metaLabel, { color: theme.colors.textMuted }]}>
+              <Text
+                style={[styles.metaLabel, { color: theme.colors.textMuted }]}
+              >
                 {t('providerWallet.totalEarned')}
               </Text>
               <Text style={[styles.metaValue, { color: theme.colors.text }]}>
@@ -228,7 +237,9 @@ export const ProviderWalletScreen: React.FC = () => {
               </Text>
             </View>
             <View style={styles.metaCol}>
-              <Text style={[styles.metaLabel, { color: theme.colors.textMuted }]}>
+              <Text
+                style={[styles.metaLabel, { color: theme.colors.textMuted }]}
+              >
                 {t('providerWallet.commission')}
               </Text>
               <Text style={[styles.metaValue, { color: theme.colors.primary }]}>
@@ -327,13 +338,19 @@ export const ProviderWalletScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setWithdrawOpen(false)}
       >
-        <View style={styles.overlay}>
+        {/* Android 15+ draws popups edge to edge: the window no longer shrinks
+            for the keyboard and extends under the navigation bar, so the
+            sheet has to make room for both itself. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
           <View
             style={[
               styles.sheet,
               {
                 backgroundColor: theme.colors.surface,
-                borderRadius: theme.radius.lg,
+                borderTopLeftRadius: theme.radius.lg,
+                borderTopRightRadius: theme.radius.lg,
+                marginTop: insets.top,
+                paddingBottom: insets.bottom + 20,
               },
             ]}
           >
@@ -346,72 +363,82 @@ export const ProviderWalletScreen: React.FC = () => {
               {t('providerWallet.balance')}: {money(balance)}
             </Text>
 
-            <Input
-              label={t('providerWallet.amount')}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-              placeholder="100"
-            />
+            <ScrollView
+              style={styles.sheetScroll}
+              contentContainerStyle={styles.sheetBody}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <Input
+                label={t('providerWallet.amount')}
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="numeric"
+                placeholder="100"
+              />
 
-            <Text style={[styles.fieldLabel, { color: theme.colors.textMuted }]}>
-              {t('providerWallet.method')}
-            </Text>
-            <View style={styles.methodRow}>
-              {(['bkash', 'nagad', 'bank'] as WithdrawalMethod[]).map(key => {
-                const active = method === key;
-                return (
-                  <Pressable
-                    key={key}
-                    accessibilityRole="button"
-                    onPress={() => setMethod(key)}
-                    style={[
-                      styles.methodChip,
-                      {
-                        borderColor: active
-                          ? theme.colors.primary
-                          : theme.colors.border,
-                        backgroundColor: active
-                          ? theme.colors.primary + '12'
-                          : theme.colors.surface,
-                      },
-                    ]}
-                  >
-                    <Text
+              <Text
+                style={[styles.fieldLabel, { color: theme.colors.textMuted }]}
+              >
+                {t('providerWallet.method')}
+              </Text>
+              <View style={styles.methodRow}>
+                {(['bkash', 'nagad', 'bank'] as WithdrawalMethod[]).map(key => {
+                  const active = method === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      onPress={() => setMethod(key)}
                       style={[
-                        styles.methodText,
+                        styles.methodChip,
                         {
-                          color: active
+                          borderColor: active
                             ? theme.colors.primary
-                            : theme.colors.text,
+                            : theme.colors.border,
+                          backgroundColor: active
+                            ? theme.colors.primary + '12'
+                            : theme.colors.surface,
                         },
                       ]}
                     >
-                      {t(`providerWallet.${key}`)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.methodText,
+                          {
+                            color: active
+                              ? theme.colors.primary
+                              : theme.colors.text,
+                          },
+                        ]}
+                      >
+                        {t(`providerWallet.${key}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-            <Input
-              label={t('providerWallet.accountNumber')}
-              value={accountNumber}
-              onChangeText={setAccountNumber}
-              keyboardType="default"
-              autoCapitalize="none"
-            />
-            <Input
-              label={t('providerWallet.accountName')}
-              value={accountName}
-              onChangeText={setAccountName}
-            />
+              <Input
+                label={t('providerWallet.accountNumber')}
+                value={accountNumber}
+                onChangeText={setAccountNumber}
+                // bKash / Nagad accounts are phone numbers; bank ones may not be.
+                keyboardType={method === 'bank' ? 'default' : 'number-pad'}
+                autoCapitalize="none"
+              />
+              <Input
+                label={t('providerWallet.accountName')}
+                value={accountName}
+                onChangeText={setAccountName}
+              />
 
-            {formError ? (
-              <Text style={[styles.error, { color: theme.colors.danger }]}>
-                {formError}
-              </Text>
-            ) : null}
+              {formError ? (
+                <Text style={[styles.error, { color: theme.colors.danger }]}>
+                  {formError}
+                </Text>
+              ) : null}
+            </ScrollView>
 
             <View style={styles.sheetActions}>
               <Button
@@ -426,7 +453,7 @@ export const ProviderWalletScreen: React.FC = () => {
               />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </Screen>
   );
@@ -477,6 +504,8 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
 
   const jobAmount = Number(tx.job_amount ?? 0);
   const providerAmount = Number(tx.provider_amount ?? tx.amount);
+  const splitCount = Number(tx.split_count ?? 1);
+  const isShared = splitCount > 1 && tx.job_total != null;
   const earningRate =
     jobAmount > 0 ? Math.round((providerAmount / jobAmount) * 100) : null;
 
@@ -534,8 +563,14 @@ const TransactionRow: React.FC<{ tx: WalletTransaction; last: boolean }> = ({
           </Text>
           <BreakdownRow
             label={t('providerWallet.jobAmount')}
-            value={money(jobAmount)}
+            value={money(isShared ? tx.job_total ?? 0 : jobAmount)}
           />
+          {isShared ? (
+            <BreakdownRow
+              label={t('providerWallet.yourShare', { count: splitCount })}
+              value={money(jobAmount)}
+            />
+          ) : null}
           <BreakdownRow
             label={
               earningRate !== null
@@ -673,10 +708,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    padding: 20,
-    paddingBottom: 28,
+    flexShrink: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
     gap: 10,
   },
+  // Only the fields scroll; the title and the buttons always stay visible.
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetBody: { gap: 10 },
   sheetTitle: { fontSize: 20, fontWeight: '800' },
   sheetSubtitle: { fontSize: 12, marginBottom: 6 },
   fieldLabel: {
@@ -699,6 +738,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: 8,
-    marginTop: 10,
+    marginTop: 4,
   },
 });
