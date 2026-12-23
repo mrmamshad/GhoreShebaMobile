@@ -86,7 +86,7 @@ export const env = {
    * app sends this value with every T&C acceptance so admins can audit
    * which release the user agreed on.
    */
-  appVersion: '1.19.4',
+  appVersion: '1.19.5',
   // NOTE: The WhatsApp support number is no longer configured here. It is
   // fetched at runtime from the web panel's Company Settings via the
   // `/company-settings` endpoint (see `companyApi` / `useCompanySettings`),
